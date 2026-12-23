@@ -101,19 +101,26 @@
     } catch (e) { /* zvuk není nutný */ }
   }
 
-  // ---------- Displej nezhasne během kola ----------
+  // ---------- Displej se nestmívá ani nezhasne, dokud je hra otevřená ----------
+  // Prohlížeč zámek sám uvolní, když stránku schováš (jiná záložka, zamčený telefon),
+  // proto ho po návratu získáváme znovu. Některé prohlížeče ho navíc dají jen po dotyku.
   let wakeLock = null;
+  let wakeLockPending = false;
   async function lockScreen() {
+    if (wakeLock || wakeLockPending || !('wakeLock' in navigator)) return;
+    if (document.visibilityState !== 'visible') return;
+    wakeLockPending = true;
     try {
-      if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen');
-    } catch (e) { /* nevadí */ }
+      wakeLock = await navigator.wakeLock.request('screen');
+      wakeLock.addEventListener('release', () => { wakeLock = null; });
+    } catch (e) { /* nevadí, zkusí se to znovu při dalším dotyku */ }
+    wakeLockPending = false;
   }
-  function unlockScreen() {
-    try {
-      if (wakeLock) wakeLock.release().catch(() => {});
-    } catch (e) { /* nevadí */ }
-    wakeLock = null;
+  document.addEventListener('visibilitychange', lockScreen);
+  for (const type of ['pointerdown', 'keydown']) {
+    document.addEventListener(type, lockScreen, { passive: true });
   }
+  lockScreen();
 
   // ---------- Menu ----------
   function buildMenu() {
@@ -166,7 +173,6 @@
     el.modeNote.textContent = theme.mime ? '🎭 Bez slov – jen pantomima!' : '';
     show('countdown');
     if (document.activeElement) document.activeElement.blur();
-    lockScreen();
 
     let n = COUNTDOWN_SECONDS;
     const step = () => {
@@ -285,7 +291,6 @@
   function endRound() {
     if (state.screen !== 'game') return;
     stopTimers();
-    unlockScreen();
     beep(300, 0.6, 0.2);
     if (document.activeElement) document.activeElement.blur();
     state.currentWord = null;
@@ -294,7 +299,6 @@
 
   function abortToMenu() {
     stopTimers();
-    unlockScreen();
     show('menu');
   }
 
