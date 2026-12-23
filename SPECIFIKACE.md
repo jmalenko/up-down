@@ -1,0 +1,281 @@
+# Hádej slovo – funkční specifikace
+
+Specifikace popisuje, co aplikace dělá
+
+## 1. Účel
+
+Zábavná hra na hádání slov pro rodinu a kamarády (princip „Heads Up“). Jeden hráč
+(**hádající**) hádá slovo, které vidí ostatní (**napovídající**). Kolo trvá jednu minutu a
+cílem je uhodnout co nejvíc slov. Hra se hraje na jednom zařízení.
+
+## 2. Platforma a nasazení
+
+| Položka | Stav |
+|---|---|
+| Typ aplikace | Statická webová stránka (HTML + CSS + JavaScript), žádný server, žádné závislosti, žádný build |
+| Nasazení | GitHub Pages, větev `main`, kořenová složka: `https://jmalenko.github.io/up-down/` |
+| Jazyk rozhraní | Čeština (jediný jazyk) |
+| Zařízení | Počítač (klávesnice + myš) a mobil nebo tablet (dotyk + senzory pohybu) |
+| Orientace | Na výšku i na šířku |
+| Spojení | Nutné HTTPS (kvůli senzorům pohybu); po načtení stránky hra internet nepotřebuje |
+| Ukládání dat | Žádné. Výsledky, nastavení ani historie se neukládají |
+
+Aplikace rozlišuje zařízení podle způsobu ovládání (`pointer: coarse` = dotykové zařízení,
+tedy mobil nebo tablet; jinak počítač). Neřídí se šířkou okna ani User-Agentem.
+
+## 3. Pojmy
+
+- **Hádající** – drží telefon u čela displejem ven (nebo se na obrazovku nedívá), slovo nevidí.
+- **Napovídající** – ostatní hráči, slovo vidí a napovídají.
+- **Kolo** – jedna minuta hádání jednoho tématu.
+- **Téma** – pojmenovaný seznam slov.
+- **Střed (výchozí poloha)** – poloha telefonu, od které se měří naklonění (viz kap. 9).
+
+## 4. Obrazovky a přechody
+
+Aplikace má šest obrazovek; vždy je viditelná právě jedna.
+
+```
+ Úvod ──[Hrát / Enter / Mezerník]──► Výběr tématu ──[téma]──► Odpočet 3‑2‑1 ──► Hra (60 s) ──► Výsledky
+  │ ▲                                    ▲  ▲                      │               │             │
+  │ └──────[← Úvod / Esc]────────────────┘  └──────────[Esc]───────┴───[Esc]───────┘             │
+  │                                         └────────────────[Další kolo / Enter]────────────────┘
+  └──[Vyzkoušet naklánění]──► Test naklánění ──[← Zpět / Esc]──► Úvod
+```
+
+| Obrazovka | Účel |
+|---|---|
+| Úvod | Název hry, tlačítko Hrát, návod |
+| Test naklánění | Ověření, že senzory v telefonu fungují (jen mobil) |
+| Výběr tématu | Mřížka témat |
+| Odpočet | 3‑2‑1 před kolem |
+| Hra | Zobrazené slovo, odpočet zbývajícího času |
+| Výsledky | Skóre a seznamy slov |
+
+## 5. Úvodní obrazovka
+
+- Zobrazí animovaný název „Hádej slovo“, podtitul a velké tlačítko **▶ Hrát**, pohyblivé
+  emoji jako dekoraci a sekci **Jak se hraje**.
+- Sekce *Jak se hraje* obsahuje karty:
+  1. **🎯 Pravidla** (vždy) – výběr tématu, hádající se nedívá, napovídající nesmí říct slovo,
+     minuta na hádání, výsledky; poznámka o pantomimě.
+  2. **⌨️ Na počítači** (jen na počítači) – klávesy: Mezerník, Levý Ctrl, Esc, Enter.
+  3. **📱 Na mobilu** (jen na mobilu/tabletu) – popis naklánění a tlačítko
+     **🔧 Vyzkoušet naklánění**.
+- Karta pro opačné zařízení se nezobrazuje.
+- **▶ Hrát** přejde na výběr tématu. Na dotykovém zařízení zároveň zapne celou obrazovku
+  a požádá o přístup k senzorům pohybu (viz kap. 9 a 10).
+- Klávesy: Enter nebo Mezerník = Hrát.
+
+## 6. Výběr tématu
+
+- Mřížka tlačítek, každé s emoji a názvem. Pořadí: nejdřív všechna běžná témata, pak
+  **🎭 Pantomima**, nakonec **🎲 Mix všeho**.
+- **Mix všeho** obsahuje slova ze všech běžných témat bez duplicit; **pantomima je do mixu
+  nezařazena** (má jiná pravidla).
+- Kliknutí na téma spustí odpočet. Na dotykovém zařízení zároveň zapne celou obrazovku
+  (pokud ještě není) a požádá o přístup k senzorům.
+- Tlačítko **← Úvod** (nebo Esc) vrací na úvodní obrazovku.
+
+Témata (počty slov odpovídají `words.js`):
+
+| Téma | Slov | Téma | Slov |
+|---|---|---|---|
+| ☀️ Léto | 40 | 🏰 Pohádky | 41 |
+| 🦁 Zvířata | 41 | 🧸 Hračky a hry | 40 |
+| 🎨 Barvy | 36 | 🌍 Státy | 40 |
+| 🍕 Jídlo | 40 | 🧠 Části těla | 44 |
+| 🎒 Škola | 40 | 🍎 Ovoce a zelenina | 50 |
+| 🏠 Domov | 40 | 👕 Oblečení | 45 |
+| 🌳 Příroda | 40 | 🎸 Hudba | 40 |
+| 👷 Povolání | 40 | 🚀 Vesmír | 40 |
+| 🎄 Vánoce | 40 | 🔧 Nářadí | 40 |
+| ❄️ Zima | 40 | 💻 Technika | 40 |
+| 🚗 Doprava | 40 | 🏙️ Česká místa | 40 |
+| ⚽ Sport | 40 | 💼 Kancelář | 40 |
+| 🎂 Oslavy | 40 | 🥤 Nápoje | 43 |
+| 🎭 Pantomima | 59 | 🎲 Mix všeho | slova všech běžných témat bez duplicit |
+
+Slova a témata se upravují přímo v souboru `words.js`.
+
+## 7. Průběh kola
+
+### 7.1 Odpočet
+
+- Zobrazí název a emoji tématu, velké číslo **3 → 2 → 1** (každé 1 s) a nápovědu
+  „Připravte se…“. U pantomimy je nápověda „Pantomima: nikdo nesmí mluvit, napovídá se jen gesty!“.
+- Každé číslo doprovází krátké pípnutí; po odpočtu zazní delší vyšší tón a začne kolo.
+- Během odpočtu se na mobilu zapamatuje poloha telefonu jako střed (viz kap. 9). Hádající
+  má tedy telefon držet v klidu u čela.
+- Esc zruší odpočet a vrátí na výběr tématu.
+
+### 7.2 Hra
+
+- Délka kola je **60 sekund**.
+- Uprostřed obrazovky je aktuální slovo. Velikost písma se automaticky přizpůsobí, aby se
+  slovo vešlo (začíná na 16 % šířky nebo 26 % výšky okna podle toho, co je menší, a zmenšuje
+  se po 10 % nejvýše do 20 px); po změně velikosti okna nebo otočení telefonu se přepočítá.
+- U pantomimy je nahoře doplňující text „🎭 Bez slov – jen pantomima!“.
+- Vpravo dole je odpočet zbývajících sekund. Posledních 10 sekund je zbarveno červeně a bliká.
+  V posledních 5 sekundách každou sekundu zazní tiché pípnutí.
+- **Označení slova:**
+  - *Uhodnuto* – slovo se přidá do uhodnutých, zazní vyšší tón, obrazovka krátce (0,22 s)
+    zezelená.
+  - *Nevím / další slovo* – slovo se přidá do přeskočených, zazní nižší tón, obrazovka krátce
+    zčervená.
+  - Po označení se hned zobrazí další slovo.
+- **Výběr dalšího slova:** slova se berou z promíchaného balíčku. Když balíček dojde, doplní se
+  slovy, která se v tomto kole ještě neuhodla (hlavně přeskočená a dosud neukázaná). Pokud se
+  uhodlo vše, začne se znovu od všech slov tématu. Slovo, které bylo právě označeno, se
+  neobjeví hned znovu.
+- Po uplynutí času kolo skončí, zazní dlouhý hluboký tón a zobrazí se výsledky.
+- Esc (počítač) přeruší kolo a vrátí na výběr tématu; výsledky se v tom případě nezobrazí.
+
+### 7.3 Ovládání ve hře
+
+| Akce | Počítač | Mobil |
+|---|---|---|
+| Uhodnuto | Mezerník nebo tlačítko „Uhodnuto“ | Naklonit telefon **nahoru** (displej ke stropu) |
+| Nevím / další slovo | Levý Ctrl nebo tlačítko „Nevím“ | Naklonit telefon **dolů** (displej k podlaze) |
+| Přerušit kolo | Esc | – |
+
+Tlačítka „Nevím“ a „Uhodnuto“ se zobrazují na počítači vždy. Na mobilu jsou **schovaná**, pokud
+senzor pohybu posílá data; jinak (přístup zamítnut, nepodporováno) zůstávají zobrazená, aby hru
+šlo dál ovládat.
+
+## 8. Výsledky
+
+- Velké číslo = počet uhodnutých slov.
+- Popisek: počet se správným skloňováním („1 uhodnuté slovo“, „2–4 uhodnutá slova“,
+  „0 a 5+ uhodnutých slov“), hodnocení a název tématu, např.
+  „3 uhodnutá slova · Zahřívací kolo! (Léto)“.
+
+| Uhodnuto | Hodnocení |
+|---|---|
+| 0 | Příště to vyjde! |
+| 1–3 | Zahřívací kolo! |
+| 4–7 | Pěkný výsledek! |
+| 8–11 | Skvělé! |
+| 12 a víc | Jste mistři hádání! |
+
+- Dva seznamy: **Uhodnuto** a **Přeskočeno** (prázdný seznam se zobrazí jako „—“). Na úzké
+  obrazovce (do 600 px) jsou pod sebou.
+- Tlačítko **Další kolo** (nebo Enter) vrací na **výběr tématu** (ne rovnou do dalšího kola).
+
+## 9. Ovládání nakláněním (mobil)
+
+Hádající drží telefon u čela displejem ven. Klopením telefonu označuje slova.
+
+### 9.1 Měření
+
+- Používá se událost `devicemotion` a složka gravitace kolmá na displej (osa *z*, v jednotkách g).
+  Ta je stejná na výšku i na šířku, takže detekce funguje v obou orientacích.
+- Svisle držený telefon má hodnotu kolem 0; displej ke stropu se blíží +1, displej k podlaze −1.
+- Na iPhonu se znaménko otáčí (iOS ho hlásí opačně). Nastavení směru pro uživatele neexistuje.
+
+### 9.2 Střed a odchylka
+
+- Měří se **odchylka od středu**, ne absolutní úhel. Střed se průběžně zapamatovává (vyhlazeně),
+  kdykoli se **neběží kolo** – na úvodních obrazovkách a hlavně během odpočtu 3‑2‑1.
+- Během kola se střed už nenastavuje, jen se velmi pomalu přizpůsobuje, pokud je telefon blízko
+  středu (aby kompenzoval pomalé ujíždění).
+
+### 9.3 Vyhodnocení pohybu
+
+| Parametr | Hodnota | Význam |
+|---|---|---|
+| Práh naklonění | 0,45 (≈ 27°) | Odchylka nahoru → uhodnuto, dolů → další slovo |
+| Neutrální pásmo | 0,25 (≈ 14°) | Pod touto odchylkou je telefon „zpátky ve středu“ |
+| Pauza mezi naklopeními | 500 ms | Minimální odstup dvou označení |
+
+Po označení slova se čeká, až se telefon vrátí do neutrálního pásma, teprve potom je možné
+označit další slovo (jedno naklonění = jedno označení).
+
+### 9.4 Oprávnění a podpora
+
+- iPhone (Safari) se při prvním kliknutí (Hrát nebo výběr tématu) zeptá na povolení přístupu
+  k pohybu. Při zamítnutí je nutné úplně zavřít Safari, otevřít stránku znovu a povolit.
+- Pokud prohlížeč události pohybu nepodporuje nebo je neposílá, hra se ovládá tlačítky na
+  obrazovce.
+
+### 9.5 Test naklánění
+
+Dostupný z úvodní obrazovky (karta „Na mobilu“).
+
+1. Po otevření běží odpočet **3 → 2 → 1** (stejný jako před hrou) s textem „Zvedni telefon
+   k čelu a drž ho v klidu, nastavuje se střed…“. Během něj se střed nastavuje, takže je výsledek
+   shodný s tím, co bude ve hře.
+2. Potom šipka v reálném čase ukazuje stav: **⬆️ Uhodnuto**, **⬇️ Další slovo** nebo
+   **↔️ Střed**. Pod ní je údaj „Senzor funguje ✓ (odchylka X,XX)“.
+3. Pokud do 2,5 s po otevření nepřijdou žádná data, zobrazí se ❌ a vysvětlení (nutné HTTPS,
+   povolené senzory, případně jiný prohlížeč).
+4. Při zamítnutém přístupu nebo nepodporovaném prohlížeči se zobrazí příslušná zpráva.
+5. Zpět: **← Zpět** nebo Esc.
+
+## 10. Chování specifické pro mobil
+
+- **Celá obrazovka:** při kliknutí na Hrát a na téma se na dotykových zařízeních zapne
+  režim celé obrazovky (pokud ještě není zapnutý). Po vystoupení z něj ho další klik na téma
+  zapne znovu. Safari na iPhonu režim celé obrazovky pro stránky nepodporuje; tam se nic nestane.
+- **Displej nezhasíná:** po celou dobu, kdy je stránka otevřená a viditelná, drží aplikace zámek
+  displeje (Screen Wake Lock). Po návratu na stránku (po schování nebo zamčení telefonu) se
+  zámek získá znovu, případně při prvním dotyku nebo stisku klávesy.
+- **Instrukce:** na úvodní obrazovce se zobrazují jen instrukce pro mobil (viz kap. 5).
+- **Tlačítka ve hře** jsou schovaná, pokud senzor funguje (viz kap. 7.3).
+
+## 11. Zvuky
+
+Všechny zvuky jsou krátké syntetické tóny (Web Audio), žádné zvukové soubory. Pokud zvuk
+není dostupný, hra funguje beze zvuku.
+
+| Událost | Tón |
+|---|---|
+| Číslo odpočtu 3, 2, 1 | 660 Hz, 0,15 s |
+| Začátek kola | 1320 Hz, 0,35 s |
+| Uhodnuto | 988 Hz, 0,1 s |
+| Nevím / další slovo | 330 Hz, 0,1 s |
+| Posledních 5 s kola | 520 Hz, 0,08 s, jednou za sekundu |
+| Konec kola | 300 Hz, 0,6 s |
+
+## 12. Klávesové zkratky (počítač)
+
+Opakované stisky při držení klávesy se ignorují.
+
+| Obrazovka | Klávesa | Akce |
+|---|---|---|
+| Úvod | Enter, Mezerník | Přejít na výběr tématu |
+| Výběr tématu | Esc | Zpět na úvod |
+| Odpočet | Esc | Zrušit, zpět na výběr tématu |
+| Hra | Mezerník | Uhodnuto |
+| Hra | Levý Ctrl | Nevím / další slovo |
+| Hra | Esc | Přerušit kolo, zpět na výběr tématu |
+| Výsledky | Enter | Zpět na výběr tématu |
+| Test naklánění | Esc | Zpět na úvod |
+
+## 13. Omezení a známé limity
+
+- Pouze čeština; žádná lokalizace.
+- Žádné ukládání výsledků, žádný žebříček, žádný přehled více kol ani týmů; skóre platí jen pro
+  poslední kolo a po návratu do menu se ztrácí.
+- Délka kola (60 s) a délka odpočtu (3 s) se nedají měnit z rozhraní, jen v kódu (`game.js`,
+  konstanty `ROUND_SECONDS`, `COUNTDOWN_SECONDS`).
+- Citlivost naklánění se nedá nastavit z rozhraní; směr naklánění se neobrací (přepínač byl odstraněn).
+  Na iPhonu i Androidu je směr řešen automaticky.
+- Ovládání nakláněním ověřeno na Androidu. Na iPhonu záleží na verzi iOS a povolení přístupu
+  k pohybu; celá obrazovka tam nefunguje.
+- Zámek displeje (wake lock) nemusí fungovat ve starších prohlížečích (např. iOS před 16.4) ani
+  při zapnutém úsporném režimu baterie.
+- Pokud hádající po naklonění nevrátí telefon zpět do neutrálního pásma, další označení se
+  neprovede, dokud to neudělá (nebo se střed pomalu nepřizpůsobí).
+- Hra potřebuje jedno zařízení; není to síťová hra pro více zařízení.
+- Pantomima nijak nehlídá, že hráči nemluví; jde jen o pravidlo hry zobrazené v hlavičce kola.
+
+## 14. Struktura projektu
+
+| Soubor | Obsah |
+|---|---|
+| `index.html` | Struktura všech obrazovek a texty návodu |
+| `style.css` | Vzhled, responzivní chování, rozlišení počítače a mobilu |
+| `game.js` | Logika hry, ovládání, zvuky, naklánění, celá obrazovka, zámek displeje |
+| `words.js` | Témata a slova (`THEMES`) |
+| `SPECIFIKACE.md` | Tento dokument |
