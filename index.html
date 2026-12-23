@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Hádej slovo</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- 0) Titulní strana -->
+  <section id="screen-title" class="screen active">
+    <div class="floaters" aria-hidden="true">
+      <span style="--x:3%;  --y:6%;  --s:4.5rem; --d:0s">🦁</span>
+      <span style="--x:91%; --y:5%;  --s:4rem;   --d:1.2s">🍕</span>
+      <span style="--x:2%;  --y:36%; --s:3.5rem; --d:2.1s">🎸</span>
+      <span style="--x:92%; --y:34%; --s:4rem;   --d:0.6s">🎨</span>
+      <span style="--x:2%;  --y:66%; --s:3.5rem; --d:1.7s">🚀</span>
+      <span style="--x:93%; --y:66%; --s:3.5rem; --d:2.6s">⚽</span>
+    </div>
+
+    <div class="title-main">
+      <h1 class="title-logo">Hádej slovo</h1>
+      <p class="title-sub">Zábavná hra na hádání slov pro celou rodinu a kamarády</p>
+      <button id="btn-play" class="play-btn">▶ Hrát</button>
+    </div>
+
+    <div class="howto">
+      <h2>Jak se hraje</h2>
+      <div class="howto-grid">
+        <div class="howto-card">
+          <h3>🎯 Pravidla</h3>
+          <ol>
+            <li>Vyber téma.</li>
+            <li>Hádající se na obrazovku nedívá (na mobilu si ji přiloží k čelu), ostatní slovo vidí.</li>
+            <li>Ostatní napovídají, ale <strong>nesmí říct samotné slovo</strong>.</li>
+            <li>Po odpočtu 3, 2, 1 máte <strong>jednu minutu</strong>. Hádejte co nejvíc slov!</li>
+            <li>Na konci uvidíte výsledky.</li>
+          </ol>
+          <p class="note">🎭 <strong>Pantomima:</strong> tady se vůbec nemluví, napovídá se jen gesty.</p>
+        </div>
+
+        <div class="howto-card">
+          <h3>⌨️ Na počítači</h3>
+          <ul class="keys">
+            <li><kbd>Mezerník</kbd> slovo uhodnuto</li>
+            <li><kbd>Levý Ctrl</kbd> nevím, další slovo</li>
+            <li><kbd>Esc</kbd> zpět</li>
+            <li><kbd>Enter</kbd> další kolo po výsledcích</li>
+          </ul>
+          <p class="note">Slova jde označit i tlačítky na obrazovce.</p>
+        </div>
+
+        <div class="howto-card">
+          <h3>📱 Na mobilu</h3>
+          <ul class="keys">
+            <li>Telefon drží hádající u čela, displejem ven.</li>
+            <li>Naklonit <strong>nahoru</strong> = uhodnuto ✅</li>
+            <li>Naklonit <strong>dolů</strong> = další slovo ⏭️</li>
+          </ul>
+          <label class="invert">
+            <input type="checkbox" id="invert-tilt"> Obrátit směr naklánění (když to vychází naopak)
+          </label>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 1) Volba tématu -->
+  <section id="screen-menu" class="screen">
+    <button id="btn-back" class="back-btn">← Úvod</button>
+    <h1>Vyber téma</h1>
+    <p class="lead">O čem budeme hádat?</p>
+
+    <div id="themes" class="themes"></div>
+  </section>
+
+  <!-- 2) Odpočet -->
+  <section id="screen-countdown" class="screen">
+    <div id="countdown-theme" class="countdown-theme"></div>
+    <div id="countdown-number" class="countdown-number">3</div>
+    <div id="countdown-hint" class="countdown-hint">Připravte se…</div>
+  </section>
+
+  <!-- 3) Hra -->
+  <section id="screen-game" class="screen">
+    <div id="mode-note" class="mode-note"></div>
+    <div id="word-box" class="word-box"><span id="word"></span></div>
+    <div class="bottom-row">
+      <div></div>
+      <div class="buttons">
+        <button id="btn-skip" class="btn skip">Nevím <small>Levý Ctrl</small></button>
+        <button id="btn-correct" class="btn ok">Uhodnuto <small>Mezerník</small></button>
+      </div>
+      <div id="timer" class="timer">60</div>
+    </div>
+  </section>
+
+  <!-- 4) Výsledky -->
+  <section id="screen-results" class="screen">
+    <div id="result-score" class="result-score">0</div>
+    <div id="result-label" class="result-label"></div>
+
+    <div class="lists">
+      <div>
+        <h3>Uhodnuto</h3>
+        <ul id="list-correct" class="chips ok"></ul>
+      </div>
+      <div>
+        <h3>Přeskočeno</h3>
+        <ul id="list-skipped" class="chips skip"></ul>
+      </div>
+    </div>
+
+    <button id="btn-again" class="btn primary">Další kolo <small>Enter</small></button>
+  </section>
+
+  <script src="words.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
