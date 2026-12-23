@@ -7,7 +7,7 @@
   const TILT_THRESHOLD = 0.45;   // o kolik se musí obrazovka naklonit od výchozí polohy (0,45 ≈ 27°)
   const TILT_NEUTRAL = 0.25;     // pod touto odchylkou je telefon "zpátky ve středu" (≈ 14°)
   const TILT_COOLDOWN_MS = 500;  // pauza mezi dvěma naklopeními
-  const TILT_TEST_SETUP_MS = 4000; // test naklánění: čas na zvednutí telefonu k čelu, než se začne měřit
+  const TILT_TEST_SETUP_MS = COUNTDOWN_SECONDS * 1000; // test naklánění: stejný odpočet jako před hrou (čas na zvednutí telefonu k čelu)
 
   // ---------- Pomocné ----------
   const $ = (id) => document.getElementById(id);
