@@ -214,6 +214,7 @@
       void el.countdownNumber.offsetWidth;
       el.countdownNumber.style.animation = '';
       beep(660, 0.15);
+      vibrate(VIBRATE_SHORT_MS);
       n--;
       state.countdownTimeout = setTimeout(step, 1000);
     };

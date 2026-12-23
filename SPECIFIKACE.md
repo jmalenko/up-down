@@ -104,7 +104,7 @@ Slova a témata se upravují přímo v souboru `words.js`.
 
 - Zobrazí název a emoji tématu, velké číslo **3 → 2 → 1** (každé 1 s) a nápovědu
   „Připravte se…“. U pantomimy je nápověda „Pantomima: nikdo nesmí mluvit, napovídá se jen gesty!“.
-- Každé číslo doprovází krátké pípnutí; po odpočtu zazní delší vyšší tón a začne kolo.
+- Každé číslo doprovází krátké pípnutí a na mobilu krátké zavibrování (60 ms); po odpočtu zazní delší vyšší tón a začne kolo.
 - Během odpočtu se na mobilu zapamatuje poloha telefonu jako střed (viz kap. 9). Hádající
   má tedy telefon držet v klidu u čela.
 - Esc zruší odpočet a vrátí na výběr tématu.
@@ -228,7 +228,8 @@ Dostupný z úvodní obrazovky (karta „Na mobilu“).
 - **Tlačítka ve hře** jsou schovaná, pokud senzor funguje (viz kap. 7.3).
 - **Žádné klávesové zkratky:** na mobilu se nikde nezobrazují názvy kláves (u tlačítek ve hře
   ani na výsledcích); návod s klávesami se zobrazuje jen na počítači.
-- **Vibrace:** krátká (60 ms) při označení slova, dlouhá (600 ms) po uplynutí kola. Krátká
+- **Vibrace:** krátká (60 ms) při každém čísle odpočtu 3‑2‑1 a při označení slova, dlouhá
+  (600 ms) po uplynutí kola. Krátká
   vibrace se použije i v testu naklánění, když se zachytí nový směr. Vibrace se zapínají jen na
   dotykových zařízeních, a jen když je prohlížeč podporuje (Android ano, Safari na iPhonu ne).
 
