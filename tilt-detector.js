@@ -20,12 +20,12 @@
 //     (např. při prudkém zastavení) nepřekročí práh.
 //  3. SPUŠTĚNÍ: pohyb se ohlásí, když vyhlazená odchylka překročí práh a vydrží tam
 //     chvilku (confirmMs).
-//  4. ZAMČENÍ: po ohlášení se detekce zamkne. Odjistí se, až se telefon vrátí do UZKÉHO
-//     středu (centerDeg), chvíli tam zůstane (rearmDwellMs) a je v klidu.
-//  5. ROZHOUPÁNÍ: když se telefon opakovaně rychle kýve sem a tam (třesení), neodjistí se
-//     a nespustí se. Třesení často začíná slabě (zámek se odjistí) a pak zesílí; bez
-//     tohohle by ho pak vzal jako další naklonění.
-//  6. ZÁCHRANA: kdyby se telefon po pohybu ustálil jinde než ve středu, střed se přesune.
+//  4. ZAMČENÍ: po ohlášení se detekce zamkne. Odjistí se, až se telefon vrátí aspoň na část
+//     prahu (rearmFraction) a chvíli tam zůstane (rearmDwellMs). Střed se přitom NEPŘESOUVÁ,
+//     takže další pohyb nemusí být o nic větší než ten první. Chvění kolem prahu proto
+//     nic nehlásí opakovaně: po ohlášení by se telefon musel vrátit zpátky o polovinu prahu.
+//  5. ZÁCHRANA: kdyby byl telefon dlouho (recenterMs) v úplném klidu, jeho poloha se stane
+//     novým středem.
 (function (root) {
   'use strict';
 
@@ -43,21 +43,19 @@
       confirmMs: 40,         // ms: jak dlouho musí odchylka za prahem vydržet
 
       // ---- Odjištění po pohybu ----
-      centerDeg: 7,          // °: uzký střed; sem se musí telefon vrátit (±7° od středu)
-      rearmDwellMs: 150,     // ms: jak dlouho tam musí zůstat
-
-      // ---- Rozhoupání (třesení) ----
-      swingDeg: 7,           // °: rozkmit sem a tam, který se počítá jako kývnutí
-      swingCount: 3,         // kolik kývnutí v okně znamená "třese se"
-      swingWindowMs: 700,    // ms: okno, ve kterém se kývnutí počítají
+      // Po pohybu se detekce odjistí, až se telefon vrátí aspoň na tuhle ČÁST prahu:
+      // nahoru na upDeg * rearmFraction, dolů na downDeg * rearmFraction (0,5 = na polovinu).
+      // Menší číslo = musí se vrátit blíž ke středu (přísnější proti chvění u prahu),
+      // větší číslo = odjistí se dřív (rychlejší opakování, tolerantnější k nepřesnému návratu).
+      rearmFraction: 0.5,
+      rearmDwellMs: 100,     // ms: jak dlouho tam musí zůstat
 
       // ---- Učení a přesun středu ----
       calibrateMs: 100,      // ms: střed se mimo hru učí touhle časovou konstantou
-      adaptMs: 3000,         // ms: ve hře se střed v uzkém středu přizpůsobuje takhle pomalu
+      adaptDeg: 7,           // °: jen v tomhle okolí středu se ve hře střed přizpůsobuje
+      adaptMs: 3000,         // ms: ... a to takhle pomalu (při pohybu se prakticky nehne)
       restDeg: 3.5,          // °: rozptyl, který se ještě považuje za klid telefonu
-      recenterNearDeg: 17,   // °: "blízko středu" pro rychlé přesunutí středu
-      recenterNearMs: 500,   // ms: klid blízko středu takhle dlouho = nový střed
-      recenterMs: 2500,      // ms: klid kdekoli takhle dlouho = nový střed
+      recenterMs: 2500,      // ms: klid kdekoli takhle dlouho = nový střed (jen záchrana)
     }, options);
 
     let smooth = null;       // vyhlazené z v g
@@ -71,42 +69,20 @@
     let restSince = 0;
     let ignoreUntil = 0;
 
-    // sledování kývání: trend = +1 roste, -1 klesá, 0 zatím neznámý
-    let trend = 0;
-    let ext = 0;
-    let swings = [];         // časy kývnutí
-
-    function trackSwings(now, a) {
-      if (trend === 0) {
-        if (a - ext >= o.swingDeg) { trend = 1; ext = a; }
-        else if (ext - a >= o.swingDeg) { trend = -1; ext = a; }
-        return;
-      }
-      if (trend === 1) {
-        if (a > ext) ext = a;
-        else if (ext - a >= o.swingDeg) { swings.push(now); trend = -1; ext = a; }
-      } else {
-        if (a < ext) ext = a;
-        else if (a - ext >= o.swingDeg) { swings.push(now); trend = 1; ext = a; }
-      }
-    }
-
     // Začátek kola: odjistit; po dobu graceMs nic nehlásit. Střed zůstává (naučil se v odpočtu).
     function reset(now, graceMs) {
       armed = true;
       dwellMs = 0;
       pendingDir = null;
-      swings = [];
-      trend = 0;
       ignoreUntil = now + (graceMs || 0);
     }
 
     // now = čas v ms, z = naměřená hodnota (g), active = false jen učí střed a nic nehlásí.
-    // Vrací { dir: 'up' | 'down' | null, delta, zone, armed, shaking }
-    //   delta   = vyhlazená odchylka od středu ve stupních (kladná = nahoru)
-    //   zone    = 'up' | 'down' | null: kde je telefon právě teď (jen pro zobrazení v testu)
-    //   armed   = false: čeká se na návrat do středu
-    //   shaking = true: telefon se třese
+    // Vrací { dir: 'up' | 'down' | null, delta, center, zone, armed }
+    //   delta  = vyhlazená odchylka od středu ve stupních (kladná = nahoru)
+    //   center = aktuální střed ve stupních (jen pro zobrazení v testu)
+    //   zone   = 'up' | 'down' | null: kde je telefon právě teď (jen pro zobrazení v testu)
+    //   armed  = false: čeká se na návrat do středu
     function update(now, z, active) {
       const dt = smooth === null ? 0 : Math.max(0, now - lastT);
       lastT = now;
@@ -116,7 +92,6 @@
         baseline = a;
         restRef = a;
         restSince = now;
-        ext = a;
       }
 
       if (!active) {
@@ -126,26 +101,21 @@
         pendingDir = null;
         restRef = a;
         restSince = now;
-        trend = 0;
-        ext = a;
-        swings = [];
-        return { dir: null, delta: a - baseline, zone: null, armed, shaking: false };
+        return { dir: null, delta: a - baseline, center: baseline, zone: null, armed };
       }
 
-      trackSwings(now, a);
-      swings = swings.filter((t) => now - t <= o.swingWindowMs);
-      const shaking = swings.length >= o.swingCount;
-
       let delta = a - baseline;
-      const result = { dir: null, delta, zone: null, armed, shaking };
+      const result = { dir: null, delta, center: baseline, zone: null, armed };
 
-      // klid telefonu (pro záchranu, když se ustálí mimo střed)
+      // Záchrana: když je telefon dlouho v úplném klidu, jeho poloha se stane novým středem.
+      // Při krátkém klidu po návratu se střed NEPŘESOUVÁ (jinak by se střed s každým pohybem
+      // posunul o kus výš a další pohyb by musel být větší).
       if (Math.abs(a - restRef) > o.restDeg) {
         restRef = a;
         restSince = now;
       }
       const restMs = now - restSince;
-      if ((Math.abs(delta) < o.recenterNearDeg && restMs >= o.recenterNearMs) || restMs >= o.recenterMs) {
+      if (restMs >= o.recenterMs) {
         baseline = a;
         delta = 0;
         armed = true;
@@ -157,8 +127,9 @@
       result.zone = delta >= o.upDeg ? 'up' : delta <= -o.downDeg ? 'down' : null;
 
       if (!armed) {
-        // odjistit až po návratu do uzkého středu, chvilce klidu a bez třesení
-        if (Math.abs(delta) < o.centerDeg && !shaking) {
+        // odjistit až po návratu aspoň na část prahu (na obou stranách) a chvilce klidu
+        const inRearmBand = delta < o.upDeg * o.rearmFraction && delta > -o.downDeg * o.rearmFraction;
+        if (inRearmBand) {
           dwellMs += dt;
           if (dwellMs >= o.rearmDwellMs) {
             armed = true;
@@ -171,13 +142,13 @@
         return result;
       }
 
-      // odjištěno: v uzkém středu se střed velmi pomalu přizpůsobuje
-      if (Math.abs(delta) < o.centerDeg) {
+      // odjištěno: v okolí středu se střed velmi pomalu přizpůsobuje
+      if (Math.abs(delta) < o.adaptDeg) {
         baseline += delta * (1 - Math.exp(-dt / o.adaptMs));
       }
       if (now < ignoreUntil) return result;
 
-      if (result.zone && !shaking) {
+      if (result.zone) {
         if (pendingDir !== result.zone) {
           pendingDir = result.zone;
           pendingSince = now;

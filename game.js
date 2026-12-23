@@ -493,9 +493,9 @@
         ? (tilt.testDir === 'up' ? '⬆️ Uhodnuto' : '⬇️ Další slovo')
         : (r.armed ? '↔️ Střed' : '↔️ Vrať telefon do středu');
       el.ttArrow.className = 'tt-arrow' + (recent ? ' ' + tilt.testDir : '');
-      const stav = r.shaking ? 'třese se, čekám na klid'
-        : r.armed ? 'připraveno' : 'čekám na návrat do středu';
-      el.ttStatus.textContent = 'Senzor funguje ✓ (odchylka ' + Math.round(r.delta) + '°, ' + stav + ')';
+      const stav = r.armed ? 'připraveno' : 'čekám na návrat do středu';
+      el.ttStatus.textContent = 'Senzor funguje ✓ (odchylka ' + Math.round(r.delta) + '°, střed ' +
+        Math.round(r.center) + '°, ' + stav + ')';
       return;
     }
 

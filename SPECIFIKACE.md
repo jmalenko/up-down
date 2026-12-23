@@ -182,7 +182,8 @@ Hádající drží telefon u čela displejem ven. Klopením telefonu označuje s
 - Měří se **odchylka od středu**, ne absolutní úhel. Střed se průběžně zapamatovává (vyhlazeně),
   kdykoli se **neběží kolo** – na úvodních obrazovkách a hlavně během odpočtu 3‑2‑1.
 - Během kola se střed už nenastavuje rychle, jen se velmi pomalu přizpůsobuje (časová konstanta
-  3 s), pokud je telefon v uzkém středu (aby kompenzoval pomalé ujíždění).
+  3 s), pokud je telefon do ±7° od středu (aby kompenzoval pomalé ujíždění). **Při pohybu ani
+  po krátkém klidu se střed nepřesouvá**, takže opakovaný pohyb nemusí být větší než první.
 - Naměřený signál se **vyhlazuje** (časová konstanta 60 ms), takže chvění ruky a krátké špičky
   ze zrychlení (např. při prudkém zastavení telefonu) nepřekročí práh.
 
@@ -197,26 +198,28 @@ Větší číslo = je nutné telefonem otočit víc.
 | `upDeg` | 35° | O kolik stupňů nahoru od středu → uhodnuto |
 | `downDeg` | 45° | O kolik stupňů dolů od středu → další slovo; **výraznější pohyb než nahoru** |
 | `confirmMs` | 40 ms | Odchylka musí zůstat za prahem, jinak se pohyb neohlásí |
-| `centerDeg` | ±7° | Uzký střed: sem se telefon musí vrátit, aby se detekce odjistila |
-| `rearmDwellMs` | 150 ms | Jak dlouho tam telefon musí zůstat |
-| `swingDeg` / `swingCount` / `swingWindowMs` | 7° / 3 / 700 ms | Třesení: 3 kývnutí o víc než 7° za 0,7 s |
+| `rearmFraction` | 0,5 | Odjištění po pohybu: telefon se musí vrátit aspoň na tuhle část prahu (nahoru na 17,5°, dolů na −22,5° od středu) |
+| `rearmDwellMs` | 100 ms | Jak dlouho tam telefon musí zůstat |
 
 Skutečná potřebná výchylka je kvůli vyhlazení o něco větší než práh. Při rychlém pohybu bez
 zastavení na vrcholu je to zhruba o 10–15° víc; když telefon na vrcholu chvilku (≈ 100 ms) držíš,
 stačí méně.
 
 **Jedno naklonění = jedno označení.** Po ohlášení pohybu je detekce **zamčená**. Odjistí se, až
-se telefon vrátí do uzkého středu, chvíli tam zůstane a **netřese se**. Do té doby se nic
-neohlásí, takže:
+se telefon vrátí aspoň na polovinu prahu (viz `rearmFraction`) a chvíli tam zůstane. Do té doby se
+nic neohlásí, takže:
 - přestřelení na druhou stranu při návratu do svislé polohy se nepočítá jako opačný pohyb,
-- chvění telefonu kolem hranice detekce nezpůsobí opakované označování,
-- **třesení** telefonem po pohybu (často začíná slabě a sílí) nezpůsobí další označení: dokud se
-  telefon opakovaně kýve, detekce se neodjistí a nic nehlásí.
+- chvění telefonu kolem hranice detekce nezpůsobí opakované označování (po ohlášení by se
+  telefon musel vrátit o polovinu prahu zpět).
 
-**Záchrana, když se telefon ustálí mimo střed:** když je telefon v klidu blízko středu
-(do ±17°) alespoň 500 ms, nebo kdekoli alespoň 2,5 s, přesune se střed na aktuální polohu a
-detekce se odjistí. Důsledek: když hádající po uhodnutí drží telefon nahoře déle než 2,5 s a pak
-ho vrátí, může se zpětný pohyb vyhodnotit jako opačný pohyb.
+Zvláštní ochrana proti **třesení** telefonem v aplikaci není. Silné a rostoucí třesení po pohybu
+může vyvolat další označení; při běžné hře se to neočekává.
+
+**Záchrana, když se telefon ustálí mimo střed:** když je telefon v úplném klidu alespoň 2,5 s,
+přesune se střed na aktuální polohu a detekce se odjistí. Důsledek: když hádající po uhodnutí drží
+telefon nahoře déle než 2,5 s a pak ho vrátí, může se zpětný pohyb vyhodnotit jako opačný pohyb.
+Pokud se telefon po pohybu vrátí jen na místo dál než polovina prahu (např. 20° nad středem),
+další pohyb se nezachytí, dokud se telefon neuklidní na 2,5 s nebo nevrátí blíž ke středu.
 
 Citlivost se ladí v `tilt-detector.js`; hlavně `upDeg` a `downDeg`.
 
@@ -236,8 +239,8 @@ Dostupný z úvodní obrazovky (karta „Na mobilu“).
    shodný s tím, co bude ve hře.
 2. Potom test používá **stejné vyhodnocení jako hra**. Šipka ukáže zachycený pohyb
    (**⬆️ Uhodnuto**, **⬇️ Další slovo**) na 1 s, jinak **↔️ Střed** nebo **↔️ Vrať telefon do
-   středu** (detekce je zamčená). Pod ní je údaj „Senzor funguje ✓ (odchylka X°, připraveno /
-   čekám na návrat do středu / třese se, čekám na klid)“. Při zachyceném pohybu telefon krátce zavibruje.
+   středu** (detekce je zamčená). Pod ní je údaj „Senzor funguje ✓ (odchylka X°, střed Y°, připraveno /
+   čekám na návrat do středu)“. Při zachyceném pohybu telefon krátce zavibruje.
 3. Pokud do 2,5 s po otevření nepřijdou žádná data, zobrazí se ❌ a vysvětlení (nutné HTTPS,
    povolené senzory, případně jiný prohlížeč).
 4. Při zamítnutém přístupu nebo nepodporovaném prohlížeči se zobrazí příslušná zpráva.
