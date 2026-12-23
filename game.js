@@ -123,6 +123,23 @@
   }
   lockScreen();
 
+  // ---------- Celá obrazovka (jen na dotykových zařízeních) ----------
+  // Prohlížeč to dovolí jen jako reakci na dotyk, proto se volá z kliknutí na tlačítka.
+  // Když se z celé obrazovky vystoupí (tlačítko Zpět), příští klik ji zase zapne.
+  // iPhone (Safari) celou obrazovku pro stránky nepodporuje; tam se nic nestane.
+  const isTouchDevice = window.matchMedia('(pointer: coarse)').matches;
+  function goFullscreen() {
+    if (!isTouchDevice) return;
+    const root = document.documentElement;
+    if (document.fullscreenElement || document.webkitFullscreenElement) return;
+    const request = root.requestFullscreen || root.webkitRequestFullscreen;
+    if (!request) return;
+    try {
+      const p = request.call(root, { navigationUI: 'hide' });
+      if (p && p.catch) p.catch(() => {});
+    } catch (e) { /* nevadí */ }
+  }
+
   // ---------- Menu ----------
   function buildMenu() {
     // běžná témata, za nimi pantomima a úplně nakonec Mix
@@ -151,6 +168,7 @@
         `<span class="emoji">${opt.emoji}</span>` +
         `<span>${opt.name}</span>`;
       btn.addEventListener('click', () => {
+        goFullscreen();
         enableTilt();            // musí se volat přímo z kliknutí (iPhone se ptá na povolení)
         startCountdown(opt);
       });
@@ -370,6 +388,7 @@
   el.btnSkip.addEventListener('click', () => mark(false));
   el.btnAgain.addEventListener('click', () => show('menu'));
   el.btnPlay.addEventListener('click', () => {
+    goFullscreen();
     enableTilt(); // iPhone se tady zeptá na povolení pohybu (musí to být z kliknutí)
     show('menu');
   });
@@ -429,6 +448,8 @@
     if (!g || g.z === null || g.z === undefined) return;
 
     tilt.events++;
+    // Senzor opravdu posílá data: tlačítka ve hře se na mobilu můžou schovat (viz style.css)
+    if (tilt.events === 1) document.body.classList.add('tilt-ok');
     const now = performance.now();
     const z = (g.z / 9.81) * tilt.sign * (el.invertTilt.checked ? -1 : 1);
     if (tilt.baseline === null) tilt.baseline = z;

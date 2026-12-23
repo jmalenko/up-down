@@ -331,6 +331,12 @@ kbd {
 .btn.primary { background: var(--accent); color: #14213d; flex: none; padding: 1.6vmin 4rem; margin-top: 2vmin; }
 .btn:hover { filter: brightness(1.12); }
 
+/* Na mobilu se slova označují nakláněním, tlačítka ve hře by jen zabírala místo.
+   Schovají se až když senzor opravdu posílá data (třída tilt-ok), jinak by hra nešla ovládat. */
+@media (pointer: coarse) {
+  body.tilt-ok #screen-game .buttons { display: none; }
+}
+
 /* ---------- Výsledky ---------- */
 #screen-results { text-align: center; }
 .result-score {
