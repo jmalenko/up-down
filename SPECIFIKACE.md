@@ -324,4 +324,16 @@ Opakované stisky při držení klávesy se ignorují.
 | `game.js` | Logika hry, ovládání, zvuky, vibrace, celá obrazovka, zámek displeje, napojení senzoru |
 | `tilt-detector.js` | Vyhodnocení naklonění (střed, vyhlazení, prahy, zamčení); bez závislosti na stránce |
 | `words.js` | Témata a slova (`THEMES`) |
+| `test/tilt-detector.test.js` | Automatické testy detekce naklánění |
 | `SPECIFIKACE.md` | Tento dokument |
+
+### Testy
+
+Spouští se z kořene projektu příkazem `node --test` (vestavěný test runner v Node.js, nic se
+neinstaluje). Testují jen `tilt-detector.js`: simulují signál ze senzoru (rampy a šum, 60 Hz) a
+kontrolují chování detektoru, např. opakované naklonění, přestřelení při návratu, chvění u prahu,
+nepřesouvání středu nebo to, že „dolů“ je těžší než „nahoru“.
+
+Testy jsou syntetické; zelený výsledek **neznamená**, že detekce funguje na každém telefonu. Slouží k
+tomu, aby se při ladění prahů nerozbil žádný dříve vyřešený případ. Ladění citlivosti na skutečném
+telefonu nenahrazují (k tomu slouží test naklánění v aplikaci). Samotné `game.js` testy nepokrývají.
