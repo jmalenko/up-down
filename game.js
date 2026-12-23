@@ -7,6 +7,7 @@
   const TILT_THRESHOLD = 0.45;   // o kolik se musí obrazovka naklonit od výchozí polohy (0,45 ≈ 27°)
   const TILT_NEUTRAL = 0.25;     // pod touto odchylkou je telefon "zpátky ve středu" (≈ 14°)
   const TILT_COOLDOWN_MS = 500;  // pauza mezi dvěma naklopeními
+  const TILT_TEST_SETUP_MS = 4000; // test naklánění: čas na zvednutí telefonu k čelu, než se začne měřit
 
   // ---------- Pomocné ----------
   const $ = (id) => document.getElementById(id);
@@ -440,9 +441,11 @@
       tilt.baseline += (z - tilt.baseline) * 0.15;
       tilt.armed = true;
       if (state.screen === 'tilttest') {
-        el.ttArrow.textContent = '⏳';
+        // Stejně jako odpočet před hrou: během něj zvedni telefon k čelu, střed se nastaví tam.
+        const secondsLeft = Math.max(1, Math.ceil((tilt.testReadyAt - now) / 1000));
+        el.ttArrow.textContent = '⏳ ' + secondsLeft;
         el.ttArrow.className = 'tt-arrow';
-        el.ttStatus.textContent = 'Drž telefon v klidu u čela, nastavuje se střed…';
+        el.ttStatus.textContent = 'Zvedni telefon k čelu a drž ho v klidu, nastavuje se střed…';
       }
       return;
     }
@@ -454,6 +457,7 @@
       el.ttArrow.textContent = dir === 'up' ? '⬆️ Uhodnuto' : dir === 'down' ? '⬇️ Další slovo' : '↔️ Střed';
       el.ttArrow.className = 'tt-arrow' + (dir ? ' ' + dir : '');
       el.ttStatus.textContent = 'Senzor funguje ✓ (odchylka ' + delta.toFixed(2) + ')';
+      if (Math.abs(delta) < TILT_NEUTRAL) tilt.baseline += delta * 0.005; // stejně jako ve hře
       return;
     }
 
@@ -487,7 +491,7 @@
       el.ttStatus.textContent = 'Tento prohlížeč senzory pohybu nepodporuje.';
       return;
     }
-    tilt.testReadyAt = performance.now() + 1500;
+    tilt.testReadyAt = performance.now() + TILT_TEST_SETUP_MS;
     clearTimeout(tilt.testTimeout);
     tilt.testTimeout = setTimeout(() => {
       if (state.screen === 'tilttest' && tilt.events === eventsBefore) {
