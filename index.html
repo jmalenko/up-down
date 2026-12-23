@@ -54,15 +54,26 @@
           <h3>📱 Na mobilu</h3>
           <ul class="keys">
             <li>Telefon drží hádající u čela, displejem ven.</li>
+            <li>Během odpočtu 3, 2, 1 drž telefon v klidu. Zapamatuje si, jak ho držíš.</li>
             <li>Naklonit <strong>nahoru</strong> = uhodnuto ✅</li>
             <li>Naklonit <strong>dolů</strong> = další slovo ⏭️</li>
           </ul>
+          <button id="btn-tilttest" class="test-btn">🔧 Vyzkoušet naklánění</button>
           <label class="invert">
             <input type="checkbox" id="invert-tilt"> Obrátit směr naklánění (když to vychází naopak)
           </label>
         </div>
       </div>
     </div>
+  </section>
+
+  <!-- Test naklánění -->
+  <section id="screen-tilttest" class="screen">
+    <button id="btn-tilttest-back" class="back-btn">← Zpět</button>
+    <h1>Test naklánění</h1>
+    <p class="lead">Drž telefon svisle u čela (displejem ven) a nakloň ho nahoru nebo dolů.</p>
+    <div id="tt-arrow" class="tt-arrow">⏳</div>
+    <div id="tt-status" class="tt-status">Zjišťuji senzory…</div>
   </section>
 
   <!-- 1) Volba tématu -->

@@ -4,14 +4,15 @@
   // ---------- Nastavení ----------
   const ROUND_SECONDS = 60;      // délka kola
   const COUNTDOWN_SECONDS = 3;   // odpočet před začátkem
-  const TILT_THRESHOLD = 0.65;   // jak moc se musí obrazovka naklonit (0 = svisle, 1 = vodorovně)
-  const TILT_NEUTRAL = 0.4;      // pod touto hodnotou je telefon "zpátky ve středu"
+  const TILT_THRESHOLD = 0.45;   // o kolik se musí obrazovka naklonit od výchozí polohy (0,45 ≈ 27°)
+  const TILT_NEUTRAL = 0.25;     // pod touto odchylkou je telefon "zpátky ve středu" (≈ 14°)
   const TILT_COOLDOWN_MS = 500;  // pauza mezi dvěma naklopeními
 
   // ---------- Pomocné ----------
   const $ = (id) => document.getElementById(id);
   const screens = {
     title: $('screen-title'),
+    tilttest: $('screen-tilttest'),
     menu: $('screen-menu'),
     countdown: $('screen-countdown'),
     game: $('screen-game'),
@@ -36,6 +37,10 @@
     listCorrect: $('list-correct'),
     listSkipped: $('list-skipped'),
     invertTilt: $('invert-tilt'),
+    btnTiltTest: $('btn-tilttest'),
+    btnTiltBack: $('btn-tilttest-back'),
+    ttArrow: $('tt-arrow'),
+    ttStatus: $('tt-status'),
   };
 
   const state = {
@@ -51,8 +56,6 @@
     countdownTimeout: null,
     timerInterval: null,
     flashTimeout: null,
-    tiltArmed: false,
-    lastTiltAt: 0,
   };
 
   function show(name) {
@@ -225,7 +228,7 @@
     state.countdownTimeout = null;
     show('game');
     state.endTime = performance.now() + ROUND_SECONDS * 1000;
-    state.tiltArmed = false; // naklánění se aktivuje, až bude telefon ve svislé poloze
+    tilt.armed = true; // střed (výchozí poloha) se zapamatoval během odpočtu
     el.timer.classList.remove('warn');
     nextWord();
     updateTimer();
@@ -353,13 +356,20 @@
       }
     } else if (state.screen === 'menu') {
       if (e.code === 'Escape') show('title');
+    } else if (state.screen === 'tilttest') {
+      if (e.code === 'Escape') closeTiltTest();
     }
   });
 
   el.btnCorrect.addEventListener('click', () => mark(true));
   el.btnSkip.addEventListener('click', () => mark(false));
   el.btnAgain.addEventListener('click', () => show('menu'));
-  el.btnPlay.addEventListener('click', () => show('menu'));
+  el.btnPlay.addEventListener('click', () => {
+    enableTilt(); // iPhone se tady zeptá na povolení pohybu (musí to být z kliknutí)
+    show('menu');
+  });
+  el.btnTiltTest.addEventListener('click', openTiltTest);
+  el.btnTiltBack.addEventListener('click', closeTiltTest);
   el.btnBack.addEventListener('click', () => show('title'));
 
   window.addEventListener('resize', () => {
@@ -367,48 +377,127 @@
   });
 
   // ---------- Naklánění mobilu ----------
-  // Telefon drží hádající u čela, displej směřuje ven. Svisle = střed.
+  // Telefon drží hádající u čela, displej směřuje ven.
   // Nahoru (displej ke stropu) = uhodnuto, dolů (displej k podlaze) = další slovo.
   // Používáme složku gravitace kolmou na displej (osa z) - funguje na výšku i na šířku.
-  let tiltEnabled = false;
-  let motionSign = 1; // iOS hlásí opačné znaménko než Android
+  // Neměříme absolutní úhel, ale ODCHYLKU od výchozí polohy: ta se průběžně zapamatovává
+  // (na úvodních obrazovkách a hlavně během odpočtu 3-2-1), takže nezáleží na tom, jak
+  // přesně telefon hádající drží.
+  const tilt = {
+    enabled: false,
+    status: 'idle',   // idle | granted | denied | unsupported | error
+    sign: 1,          // iOS hlásí opačné znaménko než Android
+    baseline: null,   // zapamatovaná výchozí poloha
+    armed: true,      // false = čekáme, až se telefon vrátí do středu
+    lastAt: 0,
+    events: 0,        // kolik událostí ze senzoru už přišlo (pro test)
+    testReadyAt: 0,
+    testTimeout: null,
+  };
 
   async function enableTilt() {
-    if (tiltEnabled || !('DeviceMotionEvent' in window)) return;
+    if (tilt.enabled) return 'granted';
+    if (!('DeviceMotionEvent' in window)) {
+      tilt.status = 'unsupported';
+      return tilt.status;
+    }
     try {
       if (typeof DeviceMotionEvent.requestPermission === 'function') {
         const result = await DeviceMotionEvent.requestPermission();
-        if (result !== 'granted') return;
-        motionSign = -1;
+        if (result !== 'granted') {
+          tilt.status = 'denied';
+          return tilt.status;
+        }
+        tilt.sign = -1;
       }
       window.addEventListener('devicemotion', onMotion);
-      tiltEnabled = true;
-    } catch (e) { /* senzory nejsou k dispozici, hra funguje s klávesnicí/tlačítky */ }
+      tilt.enabled = true;
+      tilt.status = 'granted';
+    } catch (e) {
+      tilt.status = 'error';
+    }
+    return tilt.status;
   }
 
   function onMotion(e) {
-    if (state.screen !== 'game') return;
     const g = e.accelerationIncludingGravity;
     if (!g || g.z === null || g.z === undefined) return;
 
-    const z = (g.z / 9.81) * motionSign * (el.invertTilt.checked ? -1 : 1);
+    tilt.events++;
     const now = performance.now();
+    const z = (g.z / 9.81) * tilt.sign * (el.invertTilt.checked ? -1 : 1);
+    if (tilt.baseline === null) tilt.baseline = z;
 
-    if (!state.tiltArmed) {
-      if (Math.abs(z) < TILT_NEUTRAL) state.tiltArmed = true;
+    const inGame = state.screen === 'game';
+    const inTest = state.screen === 'tilttest' && now >= tilt.testReadyAt;
+
+    if (!inGame && !inTest) {
+      // kalibrace: zapamatovat si aktuální polohu jako střed
+      tilt.baseline += (z - tilt.baseline) * 0.15;
+      tilt.armed = true;
+      if (state.screen === 'tilttest') {
+        el.ttArrow.textContent = '⏳';
+        el.ttArrow.className = 'tt-arrow';
+        el.ttStatus.textContent = 'Drž telefon v klidu u čela, nastavuje se střed…';
+      }
       return;
     }
-    if (now - state.lastTiltAt < TILT_COOLDOWN_MS) return;
 
-    if (z > TILT_THRESHOLD) {
-      state.lastTiltAt = now;
-      state.tiltArmed = false;
-      mark(true);
-    } else if (z < -TILT_THRESHOLD) {
-      state.lastTiltAt = now;
-      state.tiltArmed = false;
-      mark(false);
+    const delta = z - tilt.baseline;
+    const dir = delta > TILT_THRESHOLD ? 'up' : delta < -TILT_THRESHOLD ? 'down' : null;
+
+    if (inTest) {
+      el.ttArrow.textContent = dir === 'up' ? '⬆️ Uhodnuto' : dir === 'down' ? '⬇️ Další slovo' : '↔️ Střed';
+      el.ttArrow.className = 'tt-arrow' + (dir ? ' ' + dir : '');
+      el.ttStatus.textContent = 'Senzor funguje ✓ (odchylka ' + delta.toFixed(2) + ')';
+      return;
     }
+
+    // ve hře
+    if (Math.abs(delta) < TILT_NEUTRAL) {
+      tilt.armed = true;
+      tilt.baseline += delta * 0.005; // velmi pomalu se přizpůsobit, kdyby telefon pomalu ujížděl
+      return;
+    }
+    if (!tilt.armed || !dir || now - tilt.lastAt < TILT_COOLDOWN_MS) return;
+    tilt.lastAt = now;
+    tilt.armed = false;
+    mark(dir === 'up');
+  }
+
+  // ---------- Test naklánění (na titulní straně) ----------
+  async function openTiltTest() {
+    show('tilttest');
+    el.ttArrow.textContent = '⏳';
+    el.ttArrow.className = 'tt-arrow';
+    el.ttStatus.textContent = 'Zjišťuji senzory…';
+    const eventsBefore = tilt.events;
+    const status = await enableTilt();
+    if (state.screen !== 'tilttest') return;
+
+    if (status === 'denied') {
+      el.ttStatus.textContent = 'Přístup k pohybu je zamítnutý. Na iPhonu úplně zavři Safari, otevři stránku znovu a povol přístup.';
+      return;
+    }
+    if (status === 'unsupported' || status === 'error') {
+      el.ttStatus.textContent = 'Tento prohlížeč senzory pohybu nepodporuje.';
+      return;
+    }
+    tilt.testReadyAt = performance.now() + 1500;
+    clearTimeout(tilt.testTimeout);
+    tilt.testTimeout = setTimeout(() => {
+      if (state.screen === 'tilttest' && tilt.events === eventsBefore) {
+        el.ttArrow.textContent = '❌';
+        el.ttStatus.textContent =
+          'Telefon neposílá žádná data o pohybu. Stránka musí být na https:// a v nastavení prohlížeče ' +
+          'musí být povoleny pohybové senzory. Pokud to nepomůže, zkus jiný prohlížeč (Chrome nebo Safari).';
+      }
+    }, 2500);
+  }
+
+  function closeTiltTest() {
+    clearTimeout(tilt.testTimeout);
+    show('title');
   }
 
   // ---------- Start ----------
