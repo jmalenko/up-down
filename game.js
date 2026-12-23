@@ -5,11 +5,10 @@
   const ROUND_SECONDS = 60;      // délka kola
   const COUNTDOWN_SECONDS = 3;   // odpočet před začátkem
   // Citlivost naklánění (prahy, vyhlazení, střed) se ladí v tilt-detector.js
-  const TILT_GRACE_MS = 400;       // po startu kola se krátce nic nehlásí
   const TILT_TEST_SHOW_MS = 1000;  // test naklánění: jak dlouho zůstane vidět poslední zachycený pohyb
   const VIBRATE_SHORT_MS = 60;   // krátké zavibrování při označení slova
   const VIBRATE_LONG_MS = 600;   // dlouhé zavibrování po uplynutí kola
-  const TILT_TEST_SETUP_MS = COUNTDOWN_SECONDS * 1000; // test naklánění: stejný odpočet jako před hrou (čas na zvednutí telefonu k čelu)
+  const TILT_TEST_CALIBRATE_MS = 1000; // test naklánění: tlačítko "Nastavit střed" ho nastaví stejně jako poslední sekunda odpočtu
 
   // ---------- Pomocné ----------
   const $ = (id) => document.getElementById(id);
@@ -43,6 +42,18 @@
     btnTiltBack: $('btn-tilttest-back'),
     ttArrow: $('tt-arrow'),
     ttStatus: $('tt-status'),
+    ttAngle: $('tt-angle'),
+    ttCenter: $('tt-center'),
+    ttDelta: $('tt-delta'),
+    btnTtRecenter: $('btn-tt-recenter'),
+    gauge: $('tt-gauge'),
+    gaugeZoneUp: $('tt-zone-up'),
+    gaugeZoneDown: $('tt-zone-down'),
+    gaugeVertical: $('tt-l-vertical'),
+    gaugeUp: $('tt-l-up'),
+    gaugeDown: $('tt-l-down'),
+    gaugeCenter: $('tt-l-center'),
+    gaugeNow: $('tt-l-now'),
   };
 
   const state = {
@@ -200,6 +211,7 @@
     el.modeNote.textContent = theme.mime ? '🎭 Bez slov – jen pantomima!' : '';
     show('countdown');
     if (document.activeElement) document.activeElement.blur();
+    tilt.calibrating = false;
 
     let n = COUNTDOWN_SECONDS;
     const step = () => {
@@ -209,6 +221,9 @@
         return;
       }
       el.countdownNumber.textContent = n;
+      // Střed se nastavuje jen během POSLEDNÍ sekundy odpočtu (číslo 1): dřív ještě hádající
+      // telefon zvedá a mává s ním, takže by střed nebyl správně.
+      tilt.calibrating = (n === 1);
       // restart animace
       el.countdownNumber.style.animation = 'none';
       void el.countdownNumber.offsetWidth;
@@ -262,7 +277,8 @@
     state.countdownTimeout = null;
     show('game');
     state.endTime = performance.now() + ROUND_SECONDS * 1000;
-    tilt.detector.reset(performance.now(), TILT_GRACE_MS); // střed se naučil během odpočtu
+    tilt.calibrating = false;
+    tilt.detector.reset(); // střed se nastavil v poslední sekundě odpočtu
     el.timer.classList.remove('warn');
     nextWord();
     updateTimer();
@@ -329,6 +345,7 @@
 
   function abortToMenu() {
     stopTimers();
+    tilt.calibrating = false;
     show('menu');
   }
 
@@ -415,16 +432,18 @@
   // Telefon drží hádající u čela, displej směřuje ven.
   // Nahoru (displej ke stropu) = uhodnuto, dolů (displej k podlaze) = další slovo.
   // Používáme složku gravitace kolmou na displej (osa z) - funguje na výšku i na šířku.
-  // Neměříme absolutní úhel, ale ODCHYLKU od výchozí polohy (středu): ta se průběžně
-  // zapamatovává (na úvodních obrazovkách a hlavně během odpočtu 3-2-1), takže nezáleží
-  // na tom, jak přesně telefon hádající drží. Vyhodnocení pohybu je v tilt-detector.js.
+  // Neměříme absolutní úhel, ale ODCHYLKU od výchozí polohy (středu). Střed se na začátku nastaví
+  // během POSLEDNÍ sekundy odpočtu 3-2-1 a během hry se průběžně posouvá za telefonem (vážený
+  // průměr, viz centerFollowPerSec), takže nezáleží na tom, jak a kam hádající telefon drží (proti publiku
+  // sedícímu na zemi nebo stojícímu). Vyhodnocení pohybu je v tilt-detector.js.
   const tilt = {
     enabled: false,
     status: 'idle',   // idle | granted | denied | unsupported | error
     sign: 1,          // iOS hlásí opačné znaménko než Android
     detector: createTiltDetector(),
     events: 0,        // kolik událostí ze senzoru už přišlo (pro test)
-    testReadyAt: 0,
+    calibrating: false,      // odpočet: právě je poslední sekunda, nastavuje se střed
+    testCalibrateUntil: 0,   // test: do tohoto času se nastavuje střed (tlačítko "Nastavit střed"); jinak 0
     testTimeout: null,
     testDir: null,    // test: poslední zachycený pohyb
     testDirAt: 0,
@@ -464,48 +483,134 @@
     const now = performance.now();
     const z = (g.z / 9.81) * tilt.sign;
 
-    const inGame = state.screen === 'game';
-    const inTest = state.screen === 'tilttest' && now >= tilt.testReadyAt;
+    // Režim detektoru:
+    //  - hra: hlásí pohyb
+    //  - odpočet: střed se nastavuje jen v poslední sekundě, jinak se jen sleduje poloha
+    //  - test: hlásí pohyb jako hra (střed se posouvá sám); jen po stisku tlačítka "Nastavit střed
+    //    hned" se 1 s nastavuje střed, stejně jako v poslední sekundě odpočtu
+    let mode = 'idle';
+    if (state.screen === 'game') mode = 'active';
+    else if (state.screen === 'countdown' && tilt.calibrating) mode = 'calibrate';
+    else if (state.screen === 'tilttest') mode = now < tilt.testCalibrateUntil ? 'calibrate' : 'active';
 
-    // Mimo hru a měření testu detektor jen učí střed; ve hře a v testu hlásí pohyb.
-    const r = tilt.detector.update(now, z, inGame || inTest);
+    const r = tilt.detector.update(now, z, mode);
 
-    if (!inGame && !inTest) {
-      if (state.screen === 'tilttest') {
-        // Stejně jako odpočet před hrou: během něj zvedni telefon k čelu, střed se nastaví tam.
-        const secondsLeft = Math.max(1, Math.ceil((tilt.testReadyAt - now) / 1000));
-        el.ttArrow.textContent = '⏳ ' + secondsLeft;
-        el.ttArrow.className = 'tt-arrow';
-        el.ttStatus.textContent = 'Zvedni telefon k čelu a drž ho v klidu, nastavuje se střed…';
-      }
-      return;
+    if (state.screen === 'tilttest') {
+      renderTiltTest(r, now);
+    } else if (state.screen === 'game' && r.dir) {
+      mark(r.dir === 'up');
     }
-
-    if (inTest) {
-      // Stejné vyhodnocení jako ve hře: zachycený pohyb zůstane chvíli vidět.
-      if (r.dir) {
-        tilt.testDir = r.dir;
-        tilt.testDirAt = now;
-        vibrate(VIBRATE_SHORT_MS);
-      }
-      const recent = tilt.testDir && now - tilt.testDirAt < TILT_TEST_SHOW_MS;
-      el.ttArrow.textContent = recent
-        ? (tilt.testDir === 'up' ? '⬆️ Uhodnuto' : '⬇️ Další slovo')
-        : (r.armed ? '↔️ Střed' : '↔️ Vrať telefon do středu');
-      el.ttArrow.className = 'tt-arrow' + (recent ? ' ' + tilt.testDir : '');
-      const stav = r.armed ? 'připraveno' : 'čekám na návrat do středu';
-      el.ttStatus.textContent = 'Senzor funguje ✓ (odchylka ' + Math.round(r.delta) + '°, střed ' +
-        Math.round(r.center) + '°, ' + stav + ')';
-      return;
-    }
-
-    // ve hře
-    if (r.dir) mark(r.dir === 'up');
   }
 
   // ---------- Test naklánění (na titulní straně) ----------
+  const fmtDeg = (x) => {
+    const r = Math.round(x);
+    return (r > 0 ? '+' : r < 0 ? '−' : '') + Math.abs(r) + '°';
+  };
+
+  // Poloha na sloupci v %: nahoře +90° (displej ke stropu), dole −90° (k podlaze).
+  const gaugeY = (deg) => ((90 - Math.max(-90, Math.min(90, deg))) / 180) * 100;
+
+  // Popisky na stejné straně se nesmí překrývat: seřadí se a rozestoupí o minGap px.
+  function spreadLabels(lines, minGap) {
+    const gaugeH = el.gauge.clientHeight;
+    const items = lines.map(({ line, deg }) => ({
+      span: line.querySelector('.lbl'),
+      y: (gaugeY(deg) / 100) * gaugeH,
+    }));
+    items.sort((a, b) => a.y - b.y);
+    let prev = -Infinity;
+    for (const it of items) {
+      const y = Math.max(it.y, prev + minGap);
+      it.span.style.marginTop = (y - it.y) + 'px';
+      prev = y;
+    }
+  }
+
+  // v = { angle, center, upAt, downAt, calibrating }
+  function renderGauge(v) {
+    const set = (line, deg, text) => {
+      line.style.top = gaugeY(deg) + '%';
+      line.querySelector('.lbl').textContent = text;
+    };
+    set(el.gaugeVertical, 0, 'svisle 0°');
+    set(el.gaugeUp, v.upAt, '⬆ ' + fmtDeg(v.upAt));
+    set(el.gaugeDown, v.downAt, '⬇ ' + fmtDeg(v.downAt));
+    set(el.gaugeCenter, v.center, 'střed ' + fmtDeg(v.center));
+    set(el.gaugeNow, v.angle, 'teď ' + fmtDeg(v.angle));
+    el.gaugeZoneUp.style.height = gaugeY(v.upAt) + '%';
+    el.gaugeZoneDown.style.height = (100 - gaugeY(v.downAt)) + '%';
+    el.gauge.classList.toggle('calibrating', !!v.calibrating);
+    spreadLabels([
+      { line: el.gaugeVertical, deg: 0 },
+      { line: el.gaugeUp, deg: v.upAt },
+      { line: el.gaugeDown, deg: v.downAt },
+    ], 16);
+    spreadLabels([
+      { line: el.gaugeCenter, deg: v.center },
+      { line: el.gaugeNow, deg: v.angle },
+    ], 16);
+  }
+
+  // Výchozí vzhled sloupce ještě před prvními daty ze senzoru
+  function renderGaugeIdle() {
+    const o = tilt.detector.options;
+    renderGauge({ angle: 0, center: 0, upAt: o.upDeg, downAt: -o.downDeg, calibrating: false });
+    el.ttAngle.textContent = '–';
+    el.ttCenter.textContent = '–';
+    el.ttDelta.textContent = '–';
+  }
+
+  // r = výsledek tilt.detector.update()
+  function renderTiltTest(r, now) {
+    // Po skončení ručního nastavování středu test zase hlásí pohyb jako hra.
+    if (tilt.testCalibrateUntil && now >= tilt.testCalibrateUntil) {
+      tilt.testCalibrateUntil = 0;
+      tilt.testDir = null;
+      tilt.detector.reset();
+    }
+
+    // Zachycený pohyb zůstane chvíli vidět a telefon krátce zavibruje (jako ve hře).
+    if (r.dir) {
+      tilt.testDir = r.dir;
+      tilt.testDirAt = now;
+      vibrate(VIBRATE_SHORT_MS);
+    }
+    const recent = tilt.testDir && now - tilt.testDirAt < TILT_TEST_SHOW_MS;
+
+    renderGauge(r);
+    el.ttAngle.textContent = fmtDeg(r.angle);
+    el.ttCenter.textContent = fmtDeg(r.center);
+    el.ttDelta.textContent = fmtDeg(r.delta);
+
+    if (tilt.testCalibrateUntil) {
+      const left = Math.max(0, tilt.testCalibrateUntil - now) / 1000;
+      el.ttArrow.textContent = '🎯 Nastavuji střed';
+      el.ttArrow.className = 'tt-arrow';
+      el.ttStatus.textContent = 'Drž telefon, jak ho budeš držet ve hře (ještě ' + left.toFixed(1) + ' s).';
+    } else {
+      el.ttArrow.textContent = recent
+        ? (tilt.testDir === 'up' ? '⬆️ Uhodnuto' : '⬇️ Další slovo')
+        : (r.armed ? '↔️ Připraveno' : '↔️ Vrať telefon do středu');
+      el.ttArrow.className = 'tt-arrow' + (recent ? ' ' + tilt.testDir : '');
+      el.ttStatus.textContent = r.armed
+        ? 'Senzor funguje ✓ Nakloň telefon nahoru nebo dolů.'
+        : 'Čekám, až se telefon vrátí blíž ke středu.';
+    }
+  }
+
+  // Nastavit střed ručně (v testu): stejně jako v poslední sekundě odpočtu před hrou. Jinak se
+  // střed v testu průběžně posouvá sám (vážený průměr), stejně jako ve hře.
+  el.btnTtRecenter.addEventListener('click', () => {
+    tilt.testCalibrateUntil = performance.now() + TILT_TEST_CALIBRATE_MS;
+    tilt.testDir = null;
+  });
+
   async function openTiltTest() {
     show('tilttest');
+    tilt.testCalibrateUntil = 0; // bez odpočtu: kreslí se hned, střed se posouvá sám
+    tilt.testDir = null;
+    renderGaugeIdle();
     el.ttArrow.textContent = '⏳';
     el.ttArrow.className = 'tt-arrow';
     el.ttStatus.textContent = 'Zjišťuji senzory…';
@@ -521,8 +626,6 @@
       el.ttStatus.textContent = 'Tento prohlížeč senzory pohybu nepodporuje.';
       return;
     }
-    tilt.testReadyAt = performance.now() + TILT_TEST_SETUP_MS;
-    tilt.testDir = null;
     clearTimeout(tilt.testTimeout);
     tilt.testTimeout = setTimeout(() => {
       if (state.screen === 'tilttest' && tilt.events === eventsBefore) {

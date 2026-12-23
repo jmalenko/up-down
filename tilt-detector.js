@@ -1,31 +1,43 @@
 // Detekce naklonění telefonu nahoru / dolů (nahoru = uhodnuto, dolů = další slovo).
 //
 // VSTUP: složka gravitace kolmá na displej (osa z) v jednotkách g. Svisle držený telefon
-// má z = 0, displej ke stropu z = +1, displej k podlaze z = -1. Osa z je stejná na výšku
-// i na šířku. Detektor ji hned převede na ÚHEL naklonění ve STUPNÍCH: úhel = asin(z).
-// Všechny prahy níže jsou proto ve stupních (°) a jsou to ROZDÍLY proti středu.
+// má z = 0, displej ke stropu z = +1, displej k podlaze z = -1. Detektor ji převede na
+// ÚHEL ve STUPNÍCH: úhel = asin(z) = o kolik stupňů nad vodorovnou rovinou míří kolmice
+// k displeji (+90° nahoru ke stropu, 0° vodorovně, -90° dolů k podlaze).
+// Měří se jen tenhle náklon nahoru/dolů, takže nevadí, jestli je telefon na výšku nebo na
+// šířku, ani že se hráč otočí ke komukoli z publika (to náklon nahoru/dolů nemění).
+// Všechny prahy jsou ve stupních (°) a jsou to ROZDÍLY proti středu (rozdíl dvou úhlů,
+// tedy v rozsahu -180° až +180°).
 //
 // CO SE NASTAVUJE (hlavně dvě čísla):
 //   upDeg    o kolik stupňů se musí telefon naklonit NAHORU od středu (uhodnuto)
 //   downDeg  o kolik stupňů se musí telefon naklonit DOLŮ od středu (další slovo)
 //   Větší číslo = je nutné telefonem otočit víc, pohyb se hlásí později.
-//   Střed = poloha, kterou telefon měl během odpočtu 3-2-1 (tedy u čela). Rozumný rozsah
-//   je zhruba 20° až 70°; kolem 90° (displej přesně ke stropu/podlaze) už to nejde
-//   dosáhnout, a když je střed sám nakloněný, zbývá pro jeden směr míň stupňů.
 //
-// PRINCIP:
-//  1. STŘED: měří se odchylka od středu. Mimo hru se střed rychle učí (hlavně během
-//     odpočtu), ve hře se jen velmi pomalu přizpůsobuje.
-//  2. VYHLAZENÍ: signál se vyhlazuje, takže chvění ruky a krátké špičky ze zrychlení
+// STŘED = poloha telefonu "proti publiku" (u publika na zemi míří dolů, u stojícího vodorovně).
+//   Na začátku kola se nastaví (režim 'calibrate'), během hry se STÁLE posouvá k poloze telefonu:
+//     střed += (poloha telefonu - střed) * k * dt
+//   kde k = centerFollowPerSec (rychlost přibližování za 1 s) a dt = doba od minulého měření
+//   v sekundách. Je to vážený průměr střed/poloha, výsledek nezávisí na rychlosti měření.
+//   - Když hráč telefon přesune a drží ho, střed se k němu přiblíží (po 3 s zbývá ~10 %).
+//   - Nepotřebuje žádný práh "klidu": chvění ruky ho jen mírně rozhoupe.
+//   - Cena: střed sleduje i samotné gesto. Při gestu o 60° ujede o ~14°, takže gesto musí být
+//     o zhruba čtvrtinu větší, než kolik činí práh. Po gestu se střed vrací zpět ~3 s.
+//
+// REŽIMY (třetí parametr funkce update):
+//   'idle'      jen sleduje polohu; střed se nemění, nic se nehlásí
+//   'calibrate' nastavuje střed na PRŮMĚR polohy za dobu, co v tomhle režimu běží. Ve hře se
+//               zapíná jen během POSLEDNÍ sekundy odpočtu (dřív hráč telefon ještě umisťuje).
+//   'active'    střed se průběžně posouvá (viz výše) a hlásí se pohyb nahoru/dolů
+//
+// PRINCIP HLÁŠENÍ POHYBU (režim 'active'):
+//  1. VYHLAZENÍ: signál se vyhlazuje, takže chvění ruky a krátké špičky ze zrychlení
 //     (např. při prudkém zastavení) nepřekročí práh.
-//  3. SPUŠTĚNÍ: pohyb se ohlásí, když vyhlazená odchylka překročí práh a vydrží tam
+//  2. SPUŠTĚNÍ: pohyb se ohlásí, když vyhlazená odchylka překročí práh a vydrží tam
 //     chvilku (confirmMs).
-//  4. ZAMČENÍ: po ohlášení se detekce zamkne. Odjistí se, až se telefon vrátí aspoň na část
-//     prahu (rearmFraction) a chvíli tam zůstane (rearmDwellMs). Střed se přitom NEPŘESOUVÁ,
-//     takže další pohyb nemusí být o nic větší než ten první. Chvění kolem prahu proto
+//  3. ZAMČENÍ: po ohlášení se detekce zamkne. Odjistí se, až se telefon vrátí aspoň na část
+//     prahu (rearmFraction) a chvíli tam zůstane (rearmDwellMs). Chvění kolem prahu proto
 //     nic nehlásí opakovaně: po ohlášení by se telefon musel vrátit zpátky o polovinu prahu.
-//  5. ZÁCHRANA: kdyby byl telefon dlouho (recenterMs) v úplném klidu, jeho poloha se stane
-//     novým středem.
 (function (root) {
   'use strict';
 
@@ -50,12 +62,21 @@
       rearmFraction: 0.5,
       rearmDwellMs: 100,     // ms: jak dlouho tam musí zůstat
 
-      // ---- Učení a přesun středu ----
-      calibrateMs: 100,      // ms: střed se mimo hru učí touhle časovou konstantou
-      adaptDeg: 7,           // °: jen v tomhle okolí středu se ve hře střed přizpůsobuje
-      adaptMs: 3000,         // ms: ... a to takhle pomalu (při pohybu se prakticky nehne)
-      restDeg: 3.5,          // °: rozptyl, který se ještě považuje za klid telefonu
-      recenterMs: 2500,      // ms: klid kdekoli takhle dlouho = nový střed (jen záchrana)
+      // ---- Střed během hry ----
+      // Střed se v každém kroku posune k aktuální poloze telefonu: střed += (poloha - střed) * k * dt,
+      // kde k = centerFollowPerSec (za 1 s) a dt = doba od minulého měření v sekundách. Je to vážený
+      // průměr střed/poloha, takže výsledek nezávisí na rychlosti měření senzoru. Přesně se počítá
+      // 1 - exp(-k * dt), což je pro malé dt totéž co k * dt, ale nikdy nepřestřelí.
+      // k = 0,75 znamená, že po 3 s zbývá ~10 % původní vzdálenosti (po 1 s ~47 %).
+      // Větší k = střed telefon dožene rychleji, ale víc se ho "drží" i při gestu.
+      centerFollowPerSec: 0.75,
+
+      // ---- Hranice pohybu u krajní polohy ----
+      // Telefon se nedá naklonit za 90° (displej přesně ke stropu / k podlaze). Když je střed
+      // nakloněný (např. -45° u publika na zemi), hranice by padla za konec. Proto se vzdálenost
+      // hranice zkracuje tak, aby nepřesáhla limitDeg, ale nikdy pod minTravelDeg.
+      limitDeg: 70,          // °: hranice pohybu nejdál na tomhle úhlu od svislice
+      minTravelDeg: 15,      // °: pohyb nikdy nesmí být kratší než tohle (jinak by se hlásil sám od sebe)
     }, options);
 
     let smooth = null;       // vyhlazené z v g
@@ -65,70 +86,90 @@
     let dwellMs = 0;
     let pendingDir = null;
     let pendingSince = 0;
-    let restRef = 0;
-    let restSince = 0;
-    let ignoreUntil = 0;
 
-    // Začátek kola: odjistit; po dobu graceMs nic nehlásit. Střed zůstává (naučil se v odpočtu).
-    function reset(now, graceMs) {
+    // nastavování středu (režim 'calibrate')
+    let calibrating = false;
+    let calSum = 0;          // součet poloh za dobu nastavování
+    let calCount = 0;        // kolik poloh
+
+    // Vzdálenost hranice od středu: upDeg / downDeg, ale zkrácená, aby hranice nepřesáhla limitDeg
+    // (a nikdy kratší než minTravelDeg).
+    const upTravel = () => Math.max(o.minTravelDeg, Math.min(o.upDeg, o.limitDeg - baseline));
+    const downTravel = () => Math.max(o.minTravelDeg, Math.min(o.downDeg, o.limitDeg + baseline));
+
+    // Začátek kola: odjistit. Střed zůstává (nastavil se před kolem).
+    function reset() {
       armed = true;
       dwellMs = 0;
       pendingDir = null;
-      ignoreUntil = now + (graceMs || 0);
     }
 
-    // now = čas v ms, z = naměřená hodnota (g), active = false jen učí střed a nic nehlásí.
-    // Vrací { dir: 'up' | 'down' | null, delta, center, zone, armed }
-    //   delta  = vyhlazená odchylka od středu ve stupních (kladná = nahoru)
-    //   center = aktuální střed ve stupních (jen pro zobrazení v testu)
-    //   zone   = 'up' | 'down' | null: kde je telefon právě teď (jen pro zobrazení v testu)
-    //   armed  = false: čeká se na návrat do středu
-    function update(now, z, active) {
+    // now = čas v ms, z = naměřená hodnota (g), mode = 'idle' | 'calibrate' | 'active'.
+    // Vrací:
+    //   dir         'up' | 'down' | null: právě ohlášený pohyb
+    //   angle       vyhlazený sklon telefonu od svislé polohy ve stupních (kladný = nahoru)
+    //   center      střed ve stupních
+    //   delta       angle - center (kladná = nahoru)
+    //   upAt/downAt úhly, při kterých se hlásí pohyb nahoru / dolů (center + upDeg / center - downDeg)
+    //   zone        'up' | 'down' | null: kde je telefon právě teď (jen pro zobrazení)
+    //   armed       false: čeká se na návrat
+    //   calibrating true: právě se nastavuje střed
+    function update(now, z, mode) {
       const dt = smooth === null ? 0 : Math.max(0, now - lastT);
       lastT = now;
       smooth = smooth === null ? z : smooth + (z - smooth) * (1 - Math.exp(-dt / o.smoothMs));
       const a = toAngle(smooth);
-      if (baseline === null) {
-        baseline = a;
-        restRef = a;
-        restSince = now;
-      }
+      if (baseline === null) baseline = a;
 
-      if (!active) {
-        baseline += (a - baseline) * (1 - Math.exp(-dt / o.calibrateMs));
+      const snapshot = (zone) => ({
+        dir: null,
+        angle: a,
+        center: baseline,
+        delta: a - baseline,
+        upAt: baseline + upTravel(),
+        downAt: baseline - downTravel(),
+        zone: zone || null,
+        armed,
+        calibrating,
+      });
+
+      if (mode !== 'calibrate') calibrating = false;
+
+      if (mode === 'idle') {
         armed = true;
         dwellMs = 0;
         pendingDir = null;
-        restRef = a;
-        restSince = now;
-        return { dir: null, delta: a - baseline, center: baseline, zone: null, armed };
+        return snapshot();
       }
 
-      let delta = a - baseline;
-      const result = { dir: null, delta, center: baseline, zone: null, armed };
-
-      // Záchrana: když je telefon dlouho v úplném klidu, jeho poloha se stane novým středem.
-      // Při krátkém klidu po návratu se střed NEPŘESOUVÁ (jinak by se střed s každým pohybem
-      // posunul o kus výš a další pohyb by musel být větší).
-      if (Math.abs(a - restRef) > o.restDeg) {
-        restRef = a;
-        restSince = now;
-      }
-      const restMs = now - restSince;
-      if (restMs >= o.recenterMs) {
-        baseline = a;
-        delta = 0;
+      if (mode === 'calibrate') {
+        if (!calibrating) {
+          calibrating = true;
+          calSum = 0;
+          calCount = 0;
+        }
+        calSum += a;
+        calCount += 1;
+        baseline = calSum / calCount; // průměr polohy za dobu nastavování
         armed = true;
         dwellMs = 0;
         pendingDir = null;
+        return snapshot();
       }
 
-      result.delta = delta;
-      result.zone = delta >= o.upDeg ? 'up' : delta <= -o.downDeg ? 'down' : null;
+      // ---- režim 'active' ----
+
+      // Střed se stále posouvá k poloze telefonu (vážený průměr, viz centerFollowPerSec).
+      baseline += (a - baseline) * (1 - Math.exp(-o.centerFollowPerSec * dt / 1000));
+
+      const up = upTravel();
+      const down = downTravel();
+      const delta = a - baseline;
+      const zone = delta >= up ? 'up' : delta <= -down ? 'down' : null;
 
       if (!armed) {
-        // odjistit až po návratu aspoň na část prahu (na obou stranách) a chvilce klidu
-        const inRearmBand = delta < o.upDeg * o.rearmFraction && delta > -o.downDeg * o.rearmFraction;
+        // odjistit až po návratu aspoň na část prahu (na obou stranách) a chvíli tam
+        const inRearmBand = delta < up * o.rearmFraction && delta > -down * o.rearmFraction;
         if (inRearmBand) {
           dwellMs += dt;
           if (dwellMs >= o.rearmDwellMs) {
@@ -138,25 +179,19 @@
         } else {
           dwellMs = 0;
         }
-        result.armed = armed;
-        return result;
+        return snapshot(zone);
       }
 
-      // odjištěno: v okolí středu se střed velmi pomalu přizpůsobuje
-      if (Math.abs(delta) < o.adaptDeg) {
-        baseline += delta * (1 - Math.exp(-dt / o.adaptMs));
-      }
-      if (now < ignoreUntil) return result;
-
-      if (result.zone) {
-        if (pendingDir !== result.zone) {
-          pendingDir = result.zone;
+      const result = snapshot(zone);
+      if (zone) {
+        if (pendingDir !== zone) {
+          pendingDir = zone;
           pendingSince = now;
         } else if (now - pendingSince >= o.confirmMs) {
           armed = false;
           dwellMs = 0;
           pendingDir = null;
-          result.dir = result.zone;
+          result.dir = zone;
           result.armed = false;
         }
       } else {
@@ -165,7 +200,7 @@
       return result;
     }
 
-    return { update, reset };
+    return { update, reset, options: o };
   }
 
   root.createTiltDetector = createTiltDetector;

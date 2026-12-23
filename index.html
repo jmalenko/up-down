@@ -54,7 +54,7 @@
           <h3>📱 Na mobilu</h3>
           <ul class="keys">
             <li>Telefon drží hádající u čela, displejem ven.</li>
-            <li>Během odpočtu 3, 2, 1 drž telefon v klidu. Zapamatuje si, jak ho držíš.</li>
+            <li>Při posledním čísle odpočtu (1) drž telefon tak, jak ho budeš držet ve hře. Zapamatuje si to a pak se za tebou sám přizpůsobuje.</li>
             <li>Naklonit <strong>nahoru</strong> = uhodnuto ✅</li>
             <li>Naklonit <strong>dolů</strong> = další slovo ⏭️</li>
           </ul>
@@ -68,9 +68,39 @@
   <section id="screen-tilttest" class="screen">
     <button id="btn-tilttest-back" class="back-btn">← Zpět</button>
     <h1>Test naklánění</h1>
-    <p class="lead">Během odpočtu zvedni telefon svisle k čelu (displejem ven), drž ho v klidu a pak ho nakloň nahoru nebo dolů.</p>
-    <div id="tt-arrow" class="tt-arrow">⏳</div>
-    <div id="tt-status" class="tt-status">Zjišťuji senzory…</div>
+    <p class="lead">Drž telefon jako ve hře. Střed se za ním posouvá (za 3 s je u něj). Nakloň telefon nahoru nebo dolů.</p>
+
+    <div class="tt-layout">
+      <!-- Sloupec: nahoře displej ke stropu (+90°), dole k podlaze (−90°) -->
+      <div class="tt-gauge-wrap" aria-hidden="true">
+        <div class="tt-end">⬆ displej ke stropu</div>
+        <div id="tt-gauge" class="tt-gauge">
+          <div id="tt-zone-up" class="tt-zone up"></div>
+          <div id="tt-zone-down" class="tt-zone down"></div>
+          <div id="tt-l-vertical" class="tt-line vertical"><span class="lbl left"></span></div>
+          <div id="tt-l-up" class="tt-line up"><span class="lbl left"></span></div>
+          <div id="tt-l-down" class="tt-line down"><span class="lbl left"></span></div>
+          <div id="tt-l-center" class="tt-line center"><span class="lbl right"></span></div>
+          <div id="tt-l-now" class="tt-line now"><span class="lbl right"></span></div>
+        </div>
+        <div class="tt-end">⬇ displej k podlaze</div>
+      </div>
+
+      <div class="tt-side">
+        <div id="tt-arrow" class="tt-arrow">⏳</div>
+        <dl class="tt-readout">
+          <dt>Sklon telefonu od svislice</dt>
+          <dd id="tt-angle">–</dd>
+          <dt>Střed</dt>
+          <dd id="tt-center">–</dd>
+          <dt>Odchylka od středu</dt>
+          <dd id="tt-delta">–</dd>
+        </dl>
+        <div class="tt-note">Kladné = displej ke stropu, záporné = k podlaze. Svisle = 0°.</div>
+        <div id="tt-status" class="tt-status">Zjišťuji senzory…</div>
+        <button id="btn-tt-recenter" class="test-btn">🎯 Nastavit střed hned (1 s)</button>
+      </div>
+    </div>
   </section>
 
   <!-- 1) Volba tématu -->

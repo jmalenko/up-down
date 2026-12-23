@@ -384,26 +384,110 @@ kbd {
 }
 .test-btn:hover { border-color: var(--accent); color: var(--accent); }
 
-#screen-tilttest { justify-content: flex-start; }
-.tt-arrow {
-  margin-top: 4vmin;
-  padding: 4vmin 3vmin;
+#screen-tilttest { justify-content: flex-start; padding-top: 3.4rem; } /* místo pro tlačítko Zpět */
+#screen-tilttest h1 { margin-top: 0; }
+
+.tt-layout {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 3vmin 5vmin;
   width: 100%;
-  max-width: 30rem;
+  max-width: 60rem;
+}
+
+/* Sloupec: nahoře displej ke stropu (+90°), dole k podlaze (−90°) */
+.tt-gauge-wrap { display: flex; flex-direction: column; align-items: center; gap: 0.4rem; }
+.tt-end { font-size: 0.8rem; color: var(--muted); }
+.tt-gauge {
+  position: relative;
+  width: 4rem;
+  height: min(38vh, 24rem);
+  min-height: 12rem;
+  margin: 0 5.6rem;              /* místo pro popisky vlevo a vpravo */
+  background-color: var(--card);
+  /* svislé dílky po 30° */
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0, transparent calc(16.6667% - 1px),
+    rgba(255, 255, 255, 0.12) calc(16.6667% - 1px), rgba(255, 255, 255, 0.12) 16.6667%);
+  border-radius: 0.8rem;
+}
+.tt-zone { position: absolute; left: 0; right: 0; pointer-events: none; }
+.tt-zone.up { top: 0; height: 0; background: rgba(46, 204, 113, 0.30); border-radius: 0.8rem 0.8rem 0 0; }
+.tt-zone.down { bottom: 0; height: 0; background: rgba(231, 111, 81, 0.30); border-radius: 0 0 0.8rem 0.8rem; }
+
+.tt-line {
+  position: absolute;
+  left: -0.6rem;
+  right: -0.6rem;
+  height: 0;
+  border-top: 2px solid currentColor;
+  top: 50%;
+}
+.tt-line .lbl {
+  position: absolute;
+  top: 0;
+  transform: translateY(-50%);
+  font-size: 0.8rem;
+  font-weight: 700;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.tt-line .lbl.left { right: 100%; margin-right: 0.45rem; text-align: right; }
+.tt-line .lbl.right { left: 100%; margin-left: 0.45rem; }
+.tt-line.vertical { color: #8fa0c8; border-top-style: dashed; }
+.tt-line.up { color: #2ecc71; }
+.tt-line.down { color: #e76f51; }
+.tt-line.center { color: var(--accent); border-top-width: 3px; }
+.tt-line.now {
+  color: #fff;
+  border-top-width: 5px;
+  border-radius: 3px;
+  box-shadow: 0 0 10px rgba(255, 255, 255, 0.7);
+}
+/* během nastavování středu: střed bliká a hranice jsou ztlumené */
+.tt-gauge.calibrating .tt-line.center { border-top-style: dashed; animation: tt-pulse 0.8s ease-in-out infinite; }
+.tt-gauge.calibrating .tt-line.up,
+.tt-gauge.calibrating .tt-line.down,
+.tt-gauge.calibrating .tt-zone { opacity: 0.4; }
+@keyframes tt-pulse { 50% { opacity: 0.35; } }
+
+.tt-side { display: flex; flex-direction: column; gap: 0.6rem; width: min(22rem, 100%); }
+.tt-arrow {
+  padding: 1.2vmin 3vmin;
   text-align: center;
-  font-size: clamp(1.8rem, 7vmin, 4.5rem);
+  font-size: clamp(1.3rem, 4.5vmin, 2.2rem);
   font-weight: 800;
-  border-radius: 1.5rem;
+  border-radius: 1.2rem;
   background: var(--card);
   transition: background-color 0.1s;
 }
 .tt-arrow.up { background: #1e9e55; }
 .tt-arrow.down { background: #c8553a; }
-.tt-status {
-  margin-top: 3vmin;
-  max-width: 40rem;
-  text-align: center;
-  color: var(--muted);
-  font-size: clamp(1rem, 2.6vmin, 1.4rem);
-  line-height: 1.5;
+
+.tt-readout {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.25rem 1rem;
+  align-items: baseline;
+  margin: 0;
 }
+.tt-readout dt { color: var(--muted); font-size: 0.95rem; }
+.tt-readout dd {
+  margin: 0;
+  text-align: right;
+  font-size: 1.35rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.tt-readout dt:first-of-type, .tt-readout dd:first-of-type { color: #fff; }
+.tt-note { color: var(--muted); font-size: 0.8rem; margin-top: -0.3rem; }
+.tt-status {
+  color: var(--muted);
+  font-size: 1rem;
+  line-height: 1.4;
+  min-height: 2.8em;
+}
+.tt-side .test-btn { margin-top: 0; align-self: flex-start; }
