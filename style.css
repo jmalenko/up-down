@@ -235,7 +235,6 @@ kbd {
   .howto-mobile { display: block; }
   .howto-desktop { display: none; }
 }
-.invert { display: inline-block; margin-top: 0.5rem; cursor: pointer; font-size: 0.9em; }
 
 /* ---------- Odpočet ---------- */
 #screen-countdown { justify-content: center; text-align: center; }

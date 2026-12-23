@@ -37,7 +37,6 @@
     resultLabel: $('result-label'),
     listCorrect: $('list-correct'),
     listSkipped: $('list-skipped'),
-    invertTilt: $('invert-tilt'),
     btnTiltTest: $('btn-tilttest'),
     btnTiltBack: $('btn-tilttest-back'),
     ttArrow: $('tt-arrow'),
@@ -451,7 +450,7 @@
     // Senzor opravdu posílá data: tlačítka ve hře se na mobilu můžou schovat (viz style.css)
     if (tilt.events === 1) document.body.classList.add('tilt-ok');
     const now = performance.now();
-    const z = (g.z / 9.81) * tilt.sign * (el.invertTilt.checked ? -1 : 1);
+    const z = (g.z / 9.81) * tilt.sign;
     if (tilt.baseline === null) tilt.baseline = z;
 
     const inGame = state.screen === 'game';
