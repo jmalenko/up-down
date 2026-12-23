@@ -7,6 +7,8 @@
   const TILT_THRESHOLD = 0.45;   // o kolik se musí obrazovka naklonit od výchozí polohy (0,45 ≈ 27°)
   const TILT_NEUTRAL = 0.25;     // pod touto odchylkou je telefon "zpátky ve středu" (≈ 14°)
   const TILT_COOLDOWN_MS = 500;  // pauza mezi dvěma naklopeními
+  const VIBRATE_SHORT_MS = 60;   // krátké zavibrování při označení slova
+  const VIBRATE_LONG_MS = 600;   // dlouhé zavibrování po uplynutí kola
   const TILT_TEST_SETUP_MS = COUNTDOWN_SECONDS * 1000; // test naklánění: stejný odpočet jako před hrou (čas na zvednutí telefonu k čelu)
 
   // ---------- Pomocné ----------
@@ -137,6 +139,13 @@
       const p = request.call(root, { navigationUI: 'hide' });
       if (p && p.catch) p.catch(() => {});
     } catch (e) { /* nevadí */ }
+  }
+
+  // ---------- Vibrace (jen na dotykových zařízeních) ----------
+  // Funguje na Androidu; iPhone (Safari) vibrace pro stránky nepodporuje, tam se nic nestane.
+  function vibrate(ms) {
+    if (!isTouchDevice || !navigator.vibrate) return;
+    try { navigator.vibrate(ms); } catch (e) { /* nevadí */ }
   }
 
   // ---------- Menu ----------
@@ -285,6 +294,7 @@
 
   function mark(isCorrect) {
     if (state.screen !== 'game' || state.currentWord === null) return;
+    vibrate(VIBRATE_SHORT_MS);
     if (isCorrect) {
       state.correct.push(state.currentWord);
       beep(988, 0.1);
@@ -310,6 +320,7 @@
     if (state.screen !== 'game') return;
     stopTimers();
     beep(300, 0.6, 0.2);
+    vibrate(VIBRATE_LONG_MS);
     if (document.activeElement) document.activeElement.blur();
     state.currentWord = null;
     showResults();
@@ -416,6 +427,7 @@
     events: 0,        // kolik událostí ze senzoru už přišlo (pro test)
     testReadyAt: 0,
     testTimeout: null,
+    testDir: null,    // poslední směr zobrazený v testu (aby se vibrovalo jen při změně)
   };
 
   async function enableTilt() {
@@ -474,6 +486,8 @@
     const dir = delta > TILT_THRESHOLD ? 'up' : delta < -TILT_THRESHOLD ? 'down' : null;
 
     if (inTest) {
+      if (dir && dir !== tilt.testDir) vibrate(VIBRATE_SHORT_MS); // stejná odezva jako ve hře
+      tilt.testDir = dir;
       el.ttArrow.textContent = dir === 'up' ? '⬆️ Uhodnuto' : dir === 'down' ? '⬇️ Další slovo' : '↔️ Střed';
       el.ttArrow.className = 'tt-arrow' + (dir ? ' ' + dir : '');
       el.ttStatus.textContent = 'Senzor funguje ✓ (odchylka ' + delta.toFixed(2) + ')';

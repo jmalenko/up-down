@@ -334,6 +334,8 @@ kbd {
    Schovají se až když senzor opravdu posílá data (třída tilt-ok), jinak by hra nešla ovládat. */
 @media (pointer: coarse) {
   body.tilt-ok #screen-game .buttons { display: none; }
+  /* Klávesové zkratky (Levý Ctrl, Mezerník, Enter) na mobilu nedávají smysl */
+  .btn small { display: none; }
 }
 
 /* ---------- Výsledky ---------- */

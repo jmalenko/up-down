@@ -123,12 +123,15 @@ Slova a témata se upravují přímo v souboru `words.js`.
     zezelená.
   - *Nevím / další slovo* – slovo se přidá do přeskočených, zazní nižší tón, obrazovka krátce
     zčervená.
+  - Na mobilu při každém označení slova telefon **krátce zavibruje** (60 ms), ať už slovo
+    označí naklonění, nebo tlačítko.
   - Po označení se hned zobrazí další slovo.
 - **Výběr dalšího slova:** slova se berou z promíchaného balíčku. Když balíček dojde, doplní se
   slovy, která se v tomto kole ještě neuhodla (hlavně přeskočená a dosud neukázaná). Pokud se
   uhodlo vše, začne se znovu od všech slov tématu. Slovo, které bylo právě označeno, se
   neobjeví hned znovu.
-- Po uplynutí času kolo skončí, zazní dlouhý hluboký tón a zobrazí se výsledky.
+- Po uplynutí času kolo skončí, zazní dlouhý hluboký tón, na mobilu telefon **dlouze zavibruje**
+  (600 ms) a zobrazí se výsledky.
 - Esc (počítač) přeruší kolo a vrátí na výběr tématu; výsledky se v tom případě nezobrazí.
 
 ### 7.3 Ovládání ve hře
@@ -141,7 +144,8 @@ Slova a témata se upravují přímo v souboru `words.js`.
 
 Tlačítka „Nevím“ a „Uhodnuto“ se zobrazují na počítači vždy. Na mobilu jsou **schovaná**, pokud
 senzor pohybu posílá data; jinak (přístup zamítnut, nepodporováno) zůstávají zobrazená, aby hru
-šlo dál ovládat.
+šlo dál ovládat. Na mobilu se u tlačítek nezobrazují klávesové zkratky (Levý Ctrl, Mezerník,
+Enter), protože na mobilu nejsou relevantní. Totéž platí pro tlačítko „Další kolo“ na výsledcích.
 
 ## 8. Výsledky
 
@@ -222,6 +226,11 @@ Dostupný z úvodní obrazovky (karta „Na mobilu“).
   zámek získá znovu, případně při prvním dotyku nebo stisku klávesy.
 - **Instrukce:** na úvodní obrazovce se zobrazují jen instrukce pro mobil (viz kap. 5).
 - **Tlačítka ve hře** jsou schovaná, pokud senzor funguje (viz kap. 7.3).
+- **Žádné klávesové zkratky:** na mobilu se nikde nezobrazují názvy kláves (u tlačítek ve hře
+  ani na výsledcích); návod s klávesami se zobrazuje jen na počítači.
+- **Vibrace:** krátká (60 ms) při označení slova, dlouhá (600 ms) po uplynutí kola. Krátká
+  vibrace se použije i v testu naklánění, když se zachytí nový směr. Vibrace se zapínají jen na
+  dotykových zařízeních, a jen když je prohlížeč podporuje (Android ano, Safari na iPhonu ne).
 
 ## 11. Zvuky
 
@@ -265,6 +274,8 @@ Opakované stisky při držení klávesy se ignorují.
   k pohybu; celá obrazovka tam nefunguje.
 - Zámek displeje (wake lock) nemusí fungovat ve starších prohlížečích (např. iOS před 16.4) ani
   při zapnutém úsporném režimu baterie.
+- Vibrace nefungují v Safari na iPhonu (prohlížeč je pro stránky nepodporuje); tam hra
+  odezvu na označení slova a konec kola dává jen zvukem.
 - Pokud hádající po naklonění nevrátí telefon zpět do neutrálního pásma, další označení se
   neprovede, dokud to neudělá (nebo se střed pomalu nepřizpůsobí).
 - Hra potřebuje jedno zařízení; není to síťová hra pro více zařízení.
