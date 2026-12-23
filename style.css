@@ -228,6 +228,13 @@ kbd {
   font-family: inherit;
   font-size: 0.95em;
 }
+/* Na titulní straně jen instrukce pro aktuální zařízení:
+   dotykové (mobil, tablet) = naklánění, jinak = klávesnice */
+.howto-mobile { display: none; }
+@media (pointer: coarse) {
+  .howto-mobile { display: block; }
+  .howto-desktop { display: none; }
+}
 .invert { display: inline-block; margin-top: 0.5rem; cursor: pointer; font-size: 0.9em; }
 
 /* ---------- Odpočet ---------- */
