@@ -181,19 +181,32 @@ Hádající drží telefon u čela displejem ven. Klopením telefonu označuje s
 
 - Měří se **odchylka od středu**, ne absolutní úhel. Střed se průběžně zapamatovává (vyhlazeně),
   kdykoli se **neběží kolo** – na úvodních obrazovkách a hlavně během odpočtu 3‑2‑1.
-- Během kola se střed už nenastavuje, jen se velmi pomalu přizpůsobuje, pokud je telefon blízko
-  středu (aby kompenzoval pomalé ujíždění).
+- Během kola se střed už nenastavuje rychle, jen se velmi pomalu přizpůsobuje (časová konstanta
+  3 s), pokud je telefon v uzkém středu (aby kompenzoval pomalé ujíždění).
+- Naměřený signál se **vyhlazuje** (časová konstanta 60 ms), takže chvění ruky a krátké špičky
+  ze zrychlení (např. při prudkém zastavení telefonu) nepřekročí práh.
 
 ### 9.3 Vyhodnocení pohybu
 
 | Parametr | Hodnota | Význam |
 |---|---|---|
-| Práh naklonění | 0,45 (≈ 27°) | Odchylka nahoru → uhodnuto, dolů → další slovo |
-| Neutrální pásmo | 0,25 (≈ 14°) | Pod touto odchylkou je telefon „zpátky ve středu“ |
-| Pauza mezi naklopeními | 500 ms | Minimální odstup dvou označení |
+| Práh „nahoru“ | 0,45 (≈ 27°) | Vyhlazená odchylka nad prahem → uhodnuto |
+| Práh „dolů“ | 0,65 (≈ 40°) | Odchylka pod prahem → další slovo; **výraznější pohyb než nahoru** |
+| Potvrzení | 40 ms | Odchylka musí zůstat za prahem, jinak se pohyb neohlásí |
+| Uzký střed | ±0,12 (≈ 7°) | Pásmo, do kterého se telefon musí vrátit, aby se detekce odjistila |
+| Prodleva v uzkém středu | 150 ms | Jak dlouho tam telefon musí zůstat |
 
-Po označení slova se čeká, až se telefon vrátí do neutrálního pásma, teprve potom je možné
-označit další slovo (jedno naklonění = jedno označení).
+**Jedno naklonění = jedno označení.** Po ohlášení pohybu je detekce **zamčená**. Odjistí se, až
+se telefon vrátí do uzkého středu a chvíli tam zůstane. Do té doby se nic neohlásí, takže:
+- přestřelení na druhou stranu při návratu do svislé polohy se nepočítá jako opačný pohyb,
+- chvění telefonu kolem hranice detekce nezpůsobí opakované označování.
+
+**Záchrana, když se telefon ustálí mimo střed:** když je telefon v klidu blízko středu
+(do ±0,3) alespoň 500 ms, nebo kdekoli alespoň 2,5 s, přesune se střed na aktuální polohu a
+detekce se odjistí. Důsledek: když hádající po uhodnutí drží telefon nahoře déle než 2,5 s a pak
+ho vrátí, může se zpětný pohyb vyhodnotit jako opačný pohyb.
+
+Citlivost se ladí v `tilt-detector.js` (`upThreshold`, `downThreshold`, `centerBand` ad.).
 
 ### 9.4 Oprávnění a podpora
 
@@ -209,8 +222,10 @@ Dostupný z úvodní obrazovky (karta „Na mobilu“).
 1. Po otevření běží odpočet **3 → 2 → 1** (stejný jako před hrou) s textem „Zvedni telefon
    k čelu a drž ho v klidu, nastavuje se střed…“. Během něj se střed nastavuje, takže je výsledek
    shodný s tím, co bude ve hře.
-2. Potom šipka v reálném čase ukazuje stav: **⬆️ Uhodnuto**, **⬇️ Další slovo** nebo
-   **↔️ Střed**. Pod ní je údaj „Senzor funguje ✓ (odchylka X,XX)“.
+2. Potom test používá **stejné vyhodnocení jako hra**. Šipka ukáže zachycený pohyb
+   (**⬆️ Uhodnuto**, **⬇️ Další slovo**) na 1 s, jinak **↔️ Střed** nebo **↔️ Vrať telefon do
+   středu** (detekce je zamčená). Pod ní je údaj „Senzor funguje ✓ (odchylka X,XX, připraveno /
+   čekám na návrat do středu)“. Při zachyceném pohybu telefon krátce zavibruje.
 3. Pokud do 2,5 s po otevření nepřijdou žádná data, zobrazí se ❌ a vysvětlení (nutné HTTPS,
    povolené senzory, případně jiný prohlížeč).
 4. Při zamítnutém přístupu nebo nepodporovaném prohlížeči se zobrazí příslušná zpráva.
@@ -277,8 +292,11 @@ Opakované stisky při držení klávesy se ignorují.
   při zapnutém úsporném režimu baterie.
 - Vibrace nefungují v Safari na iPhonu (prohlížeč je pro stránky nepodporuje); tam hra
   odezvu na označení slova a konec kola dává jen zvukem.
-- Pokud hádající po naklonění nevrátí telefon zpět do neutrálního pásma, další označení se
-  neprovede, dokud to neudělá (nebo se střed pomalu nepřizpůsobí).
+- Pokud hádající po naklonění nevrátí telefon do uzkého středu, další označení se neprovede,
+  dokud to neudělá (nebo dokud se telefon neustálí a střed se nepřesune, viz kap. 9.3).
+- Pohyb „dolů“ vyžaduje výraznější naklonění než „nahoru“ a velmi krátký, jen lehký švih dolů
+  se nemusí zachytit.
+- Prahy naklánění jsou ověřené simulací, ne měřením na reálných telefonech; mohou vyžadovat doladění.
 - Hra potřebuje jedno zařízení; není to síťová hra pro více zařízení.
 - Pantomima nijak nehlídá, že hráči nemluví; jde jen o pravidlo hry zobrazené v hlavičce kola.
 
@@ -288,6 +306,7 @@ Opakované stisky při držení klávesy se ignorují.
 |---|---|
 | `index.html` | Struktura všech obrazovek a texty návodu |
 | `style.css` | Vzhled, responzivní chování, rozlišení počítače a mobilu |
-| `game.js` | Logika hry, ovládání, zvuky, naklánění, celá obrazovka, zámek displeje |
+| `game.js` | Logika hry, ovládání, zvuky, vibrace, celá obrazovka, zámek displeje, napojení senzoru |
+| `tilt-detector.js` | Vyhodnocení naklonění (střed, vyhlazení, prahy, zamčení); bez závislosti na stránce |
 | `words.js` | Témata a slova (`THEMES`) |
 | `SPECIFIKACE.md` | Tento dokument |
