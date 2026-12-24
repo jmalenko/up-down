@@ -203,9 +203,10 @@ Hádající drží telefon u čela displejem ven. Klopením telefonu označuje s
 
 ### 9.2 Střed a odchylka
 
-- Měří se **odchylka od středu**, ne absolutní úhel. Střed může být kdekoli: hádající drží telefon
-  „proti publiku“, takže při publiku sedícím na zemi míří střed dolů (např. −45°) a při stojícím
-  publiku vodorovně (kolem 0°).
+- Měří se **odchylka od středu**, ne absolutní úhel. Hádající drží telefon „proti publiku“, takže
+  při publiku sedícím na zemi míří střed dolů (např. −30°) a při stojícím publiku vodorovně (kolem
+  0°). **Střed je omezen na rozsah −40° až +40°** (`centerLimitDeg`): telefon držený mimo tento
+  rozsah střed jen „dotáhne“ na kraj rozsahu.
 - **Úvodní nastavení středu:** ve hře během **poslední sekundy odpočtu**. Střed je **průměr**
   polohy telefonu za tuto sekundu. Na úvodních obrazovkách a v prvních dvou sekundách odpočtu se
   střed nemění.
@@ -219,14 +220,26 @@ Hádající drží telefon u čela displejem ven. Klopením telefonu označuje s
   malé `dt` totéž co `k·dt`, ale nikdy nepřestřelí. Důsledky:
   - Nepotřebuje žádnou definici „klidu“: chvění ruky střed jen mírně rozhoupe.
   - Když hádající telefon **přenese** (změní postoj, drží ho proti jinému publiku), střed se k němu
-    přibližuje: po 1 s zbývá ~47 % vzdálenosti, po 3 s ~10 %. Vzdálenost přenesení se neomezuje.
+    přibližuje: po 1 s zbývá ~47 % vzdálenosti, po 3 s ~10 %.
   - Pomalý posun držení (třeba o 30° za 30 s) střed prakticky bez zpoždění následuje.
-  - **Cena: střed sleduje i samotné gesto.** Při gestu o 60° ujede střed až o ~14° za telefonem,
-    takže skutečné gesto musí být o zhruba **čtvrtinu větší**, než kolik činí práh, a po gestu se
-    střed vrací zpátky ~3 s. Větší `k` = střed telefon dožene rychleji, ale gesta jsou hůř
-    zachytitelná (při `k = 1` je to už zhruba o třetinu a opakované gesto bez pauzy se může minout);
-    menší `k` = gesta se zachytí snáz, ale střed telefon dožene pomaleji (při `k = 0,3` zbývá po 3 s
-    ještě ~40 %).
+  - **Cena: střed sleduje i samotné gesto.** Při gestu střed ujede za telefonem ve směru gesta
+    (naměřeno: po gestu a návratu je o 7 až 18° vedle, podle rychlosti gesta, typicky ~15°) a pak se
+    ~3 s vrací. Další gesto stejným směrem by pak muselo být větší.
+  - **Kompenzace po gestu:** když se po ohlášeném pohybu telefon **vrátí k původní klidové poloze**
+    (ke středu z okamžiku pohybu, do poloviny prahu, a chvilku tam zůstane), posune se střed o
+    **15° zpět** (`gestureCompDeg`), tedy proti směru gesta. Střed je pak zase u klidové polohy.
+    Neuplatní se, když se telefon nevrátil (např. dlouhé podržení): střed ho jen dohání a nesmí
+    se „kompenzovat“ na špatnou stranu.
+  - Naměřeno (nejmenší amplituda, při které se zachytí všechna čtyři gesta po sobě; ideál je
+    zhruba 45° nahoru a 55° dolů): při realistickém odstupu **2 s** mezi gesty (hráč potvrdí další
+    slovo nejdřív za 2 s) **45° nahoru** (gesto 0,5–0,9 s), 50° (pomalé, 1,5 s), **60° dolů** a 65°
+    (pomalé). Bez kompenzace to bylo 50°, 55°, 65° a 70°. U rychlých gest po sobě s odstupem 0,3 s je
+    rozdíl velký (45° proti 60–70°).
+  - **Nezdařený pokus a opakování:** gesto, které nedosáhne prahu, nic nehlásí, ale střed se při něm
+    také trochu pohne, takže opakování potřebuje o 5 až 15° víc (naměřeno: pokus 38° a opakování
+    po 1 s se zachytí od 50 až 55°). Kompenzace se po nezdařeném pokusu neuplatní.
+  - Větší `k` = střed telefon dožene rychleji, ale víc se mu při gestu „vzdá“; menší `k` = gesta se
+    zachytí snáz, ale střed telefon dožene pomaleji (při `k = 0,3` zbývá po 3 s ještě ~40 %).
 - Naměřený signál se **vyhlazuje** (časová konstanta 60 ms), takže chvění ruky a krátké špičky
   ze zrychlení (např. při prudkém zastavení telefonu) nepřekročí práh.
 
@@ -244,14 +257,18 @@ Větší číslo = je nutné telefonem otočit víc.
 | `rearmFraction` | 0,5 | Odjištění po pohybu: telefon se musí vrátit aspoň na tuhle část prahu (nahoru na 17,5°, dolů na −22,5° od středu) |
 | `rearmDwellMs` | 100 ms | Jak dlouho tam telefon musí zůstat |
 | `centerFollowPerSec` | 0,75 /s | Rychlost, jakou se střed přibližuje k poloze telefonu (viz kap. 9.2); po 3 s zbývá ~10 % vzdálenosti |
+| `gestureCompDeg` | 15° | Po dokončeném gestu (návrat telefonu k původní poloze) se střed posune o tolik zpět, proti směru gesta |
+| `centerLimitDeg` | 40° | Střed leží vždy v rozsahu −40° až +40° |
 | `limitDeg` | 70° | Hranice pohybu nikdy dál než na tomto úhlu od svislice (viz níže) |
-| `minTravelDeg` | 15° | …ale pohyb nikdy nesmí být kratší než tohle |
 
 **Hranice u krajní polohy.** Telefon se nedá naklonit za 90° (displej přesně ke stropu nebo
-k podlaze). Kdyby měl střed −45° a hranice „dolů“ byla o 45° dál, padla by na −90°, kam se telefon
-nedostane, a pohyb dolů by se nikdy nezachytil. Proto se vzdálenost hranice zkracuje, aby hranice
-nepřesáhla `limitDeg`, ale nikdy pod `minTravelDeg`. Příklady: střed 0° → hranice +35° / −45°;
-střed −45° → hranice −10° / −70° (zkrácená „dolů“ na 25°); střed −65° → „dolů“ jen 15° (−80°).
+k podlaze) a kvůli vyhlazení je potřeba ještě rezerva. Omezení středu na ±40° to samo **nevyřeší**:
+při středu −40° by byla hranice „dolů“ −85° a nezachytila by se (naměřeno: při klidové poloze −40°
+se pohyb dolů bez zkrácení nezachytí vůbec, se zkrácením od amplitudy ~35°). Proto se vzdálenost
+hranice zkracuje, aby hranice nepřesáhla `limitDeg`. Díky omezení středu není vzdálenost nikdy
+menší než `limitDeg − centerLimitDeg` = 30°, takže není potřeba žádné minimum. Příklady: střed 0°
+→ hranice +35° / −45°; střed −40° → hranice −5° / −70° („dolů“ zkrácené na 30°); střed +40° →
+hranice +70° / −5°.
 
 Skutečná potřebná výchylka je kvůli vyhlazení o něco větší než práh. Při rychlém pohybu bez
 zastavení na vrcholu je to zhruba o 10–15° víc; když telefon na vrcholu chvilku (≈ 100 ms) držíš,
@@ -267,10 +284,10 @@ nic neohlásí, takže:
 Zvláštní ochrana proti **třesení** telefonem v aplikaci není. Silné a rostoucí třesení po pohybu
 může vyvolat další označení; při běžné hře se to neočekává.
 
-**Známé omezení:** protože se střed stále posouvá za telefonem, po **delším podržení** nakloněného
-telefonu (déle než ~3 s) se střed přesune do nakloněné polohy. Když hádající telefon pak vrátí
-zpátky, vyhodnotí se návrat jako opačný pohyb. Při běžném použití (gesto a návrat do zlomku
-sekundy) se to neděje.
+**Dlouhé podržení nakloněného telefonu.** Střed telefon dožene, ale nejdál na ±40°. Po podržení
+nahoře (+60°) nebo dole (−70°) a návratu zůstane detekce zamčená, dokud se střed k telefonu
+nevrátí, takže se návrat **nehlásí** jako opačný pohyb. Ve hře se tedy nic nezblázní ani při
+delším podržení.
 
 Žádná ochranná prodleva po startu kola ani zvláštní „záchrana“ středu v aplikaci není: střed se
 posouvá stále a pohyb se hlásí od první chvíle kola.
@@ -298,11 +315,18 @@ Dostupný z úvodní obrazovky (karta „Na mobilu“).
    (**⬆️ Uhodnuto**, **⬇️ Další slovo**) na 1 s, jinak **↔️ Připraveno** nebo
    **↔️ Vrať telefon do středu** (detekce je zamčená). Při zachyceném pohybu telefon krátce
    zavibruje.
-4. **Žádné textové údaje:** všechny hodnoty (sklon telefonu od svislice, střed, obě hranice) jsou
-   vidět jen jako popisky ve sloupci ve stupních („teď“, „střed“, ⬆, ⬇, „svisle 0°“). Kladné
-   hodnoty znamenají displej ke stropu, záporné k podlaze. Rutinní stavový text se nezobrazuje;
-   stavový řádek slouží jen pro chybové hlášky (senzor neposílá data, zamítnutý přístup,
-   nepodporovaný prohlížeč). Na výšku je sloupec vyšší, na šířku (nízké okno) nižší, aby se vešel.
+4. **Rozložení podle orientace:**
+   - **Na výšku:** pod sebou nadpis, sloupec a pod ním šipka. Sloupec **vyplní zbytek výšky obrazovky**,
+     šipka sedí u spodního okraje (žádná prázdná mezera). Všechny hodnoty (sklon telefonu od
+     svislice, střed, obě hranice) jsou vidět jako popisky u čar ve sloupci ve stupních („teď“,
+     „střed“, ⬆, ⬇, „svisle 0°“). Žádný další seznam hodnot tam není.
+   - **Na šířku:** **levý sloupec obsahuje všechny texty** (šipka se stavem a seznam hodnot: teď,
+     hranice nahoru, střed, svisle, hranice dolů, každý s barevnou značkou jako čára ve sloupci a
+     hodnotou ve stupních, seřazené podle úhlu shora dolů) a **pravý sloupec je jen vizuální
+     znázornění polohy** (sloupec bez popisků a bez nadpisů).
+   - Kladné hodnoty znamenají displej ke stropu, záporné k podlaze. Rutinní stavový text se
+     nezobrazuje; stavový řádek slouží jen pro chybové hlášky (senzor neposílá data, zamítnutý
+     přístup, nepodporovaný prohlížeč).
 5. **Sloupec** (nahoře displej ke stropu +90°, dole k podlaze −90°, dílky po 30°) znázorňuje:
    svislou polohu (přerušovaná čára, 0°), aktuální střed (oranžová), aktuální polohu telefonu
    (bílá, „teď“), hranici pro pohyb nahoru (zelená, střed + `upDeg`) a hranici pro pohyb dolů

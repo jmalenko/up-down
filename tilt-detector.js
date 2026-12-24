@@ -70,13 +70,21 @@
       // k = 0,75 znamená, že po 3 s zbývá ~10 % původní vzdálenosti (po 1 s ~47 %).
       // Větší k = střed telefon dožene rychleji, ale víc se ho "drží" i při gestu.
       centerFollowPerSec: 0.75,
+      // Při gestu střed ujede za telefonem (naměřeno: po gestu a návratu je střed o 7 až 18° výš/níž,
+      // podle rychlosti gesta; typicky ~15°). Po dokončeném gestu se proto střed posune o tolik zpět.
+      gestureCompDeg: 15,
+
+      // Střed leží vždy v rozsahu -centerLimitDeg .. +centerLimitDeg. Telefon držený mimo tento rozsah
+      // (např. -60° u publika těsně u země) střed jen "dotáhne" na kraj rozsahu.
+      centerLimitDeg: 40,
 
       // ---- Hranice pohybu u krajní polohy ----
-      // Telefon se nedá naklonit za 90° (displej přesně ke stropu / k podlaze). Když je střed
-      // nakloněný (např. -45° u publika na zemi), hranice by padla za konec. Proto se vzdálenost
-      // hranice zkracuje tak, aby nepřesáhla limitDeg, ale nikdy pod minTravelDeg.
+      // Telefon se nedá naklonit za 90° (displej přesně ke stropu / k podlaze) a kvůli vyhlazení je
+      // potřeba ještě rezerva. Když je střed nakloněný (např. -40° u publika na zemi), hranice
+      // "dolů" by padla na -85° a nešla by zachytit. Proto se vzdálenost hranice zkracuje tak, aby
+      // hranice nepřesáhla limitDeg. (Díky centerLimitDeg není vzdálenost nikdy menší než
+      // limitDeg - centerLimitDeg = 30°, takže není potřeba žádné minimum.)
       limitDeg: 70,          // °: hranice pohybu nejdál na tomhle úhlu od svislice
-      minTravelDeg: 15,      // °: pohyb nikdy nesmí být kratší než tohle (jinak by se hlásil sám od sebe)
     }, options);
 
     let smooth = null;       // vyhlazené z v g
@@ -86,16 +94,22 @@
     let dwellMs = 0;
     let pendingDir = null;
     let pendingSince = 0;
+    let lastDir = 0;         // směr posledního ohlášeného pohybu (+1 nahoru, -1 dolů)
+    let baselineAtEvent = 0; // střed v okamžiku posledního ohlášeného pohybu
+    let compPending = false; // po pohybu: čeká se na návrat telefonu k původní poloze (kompenzace středu)
+    let compDwellMs = 0;
 
     // nastavování středu (režim 'calibrate')
     let calibrating = false;
     let calSum = 0;          // součet poloh za dobu nastavování
     let calCount = 0;        // kolik poloh
 
+    // Střed omezený na -centerLimitDeg .. +centerLimitDeg
+    const clampCenter = (v) => Math.max(-o.centerLimitDeg, Math.min(o.centerLimitDeg, v));
+
     // Vzdálenost hranice od středu: upDeg / downDeg, ale zkrácená, aby hranice nepřesáhla limitDeg
-    // (a nikdy kratší než minTravelDeg).
-    const upTravel = () => Math.max(o.minTravelDeg, Math.min(o.upDeg, o.limitDeg - baseline));
-    const downTravel = () => Math.max(o.minTravelDeg, Math.min(o.downDeg, o.limitDeg + baseline));
+    const upTravel = () => Math.min(o.upDeg, o.limitDeg - baseline);
+    const downTravel = () => Math.min(o.downDeg, o.limitDeg + baseline);
 
     // Začátek kola: odjistit. Střed zůstává (nastavil se před kolem).
     function reset() {
@@ -119,7 +133,7 @@
       lastT = now;
       smooth = smooth === null ? z : smooth + (z - smooth) * (1 - Math.exp(-dt / o.smoothMs));
       const a = toAngle(smooth);
-      if (baseline === null) baseline = a;
+      if (baseline === null) baseline = clampCenter(a);
 
       const snapshot = (zone) => ({
         dir: null,
@@ -150,7 +164,7 @@
         }
         calSum += a;
         calCount += 1;
-        baseline = calSum / calCount; // průměr polohy za dobu nastavování
+        baseline = clampCenter(calSum / calCount); // průměr polohy za dobu nastavování
         armed = true;
         dwellMs = 0;
         pendingDir = null;
@@ -160,7 +174,24 @@
       // ---- režim 'active' ----
 
       // Střed se stále posouvá k poloze telefonu (vážený průměr, viz centerFollowPerSec).
-      baseline += (a - baseline) * (1 - Math.exp(-o.centerFollowPerSec * dt / 1000));
+      baseline = clampCenter(baseline + (a - baseline) * (1 - Math.exp(-o.centerFollowPerSec * dt / 1000)));
+
+      // Kompenzace po gestu: při gestu střed ujel za telefonem ve směru gesta. Až se telefon vrátí
+      // k původní klidové poloze (ke středu z okamžiku gesta), posuneme střed o gestureCompDeg zpět.
+      // Když se telefon nevrátil (střed ho jen dohnal, třeba po delším podržení), nekompenzuje se.
+      if (compPending) {
+        const band = (lastDir > 0 ? upTravel() : downTravel()) * o.rearmFraction;
+        if (Math.abs(a - baselineAtEvent) < band) {
+          compDwellMs += dt;
+          if (compDwellMs >= o.rearmDwellMs) {
+            baseline = clampCenter(baseline - lastDir * o.gestureCompDeg);
+            compPending = false;
+            compDwellMs = 0;
+          }
+        } else {
+          compDwellMs = 0;
+        }
+      }
 
       const up = upTravel();
       const down = downTravel();
@@ -192,6 +223,10 @@
           dwellMs = 0;
           pendingDir = null;
           result.dir = zone;
+          lastDir = zone === 'up' ? 1 : -1;
+          baselineAtEvent = baseline;
+          compPending = true;
+          compDwellMs = 0;
           result.armed = false;
         }
       } else {

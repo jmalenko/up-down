@@ -234,7 +234,7 @@ test('publikum na zemi (střed -45°): gesto dolů a nahoru se zachytí', () => 
   assert.deepEqual(up.dirs, ['up']);
 });
 
-test('hranice se zkracují, aby nepadly za limitDeg, ale nikdy pod minTravelDeg', () => {
+test('hranice se zkracují, aby nepadly za limitDeg', () => {
   const o = createTiltDetector().options;
   const boundsAt = (centerDeg) => {
     const d = createTiltDetector();
@@ -243,10 +243,25 @@ test('hranice se zkracují, aby nepadly za limitDeg, ale nikdy pod minTravelDeg'
   };
   const standing = boundsAt(0);                  // stojící publikum: plné vzdálenosti
   assert.ok(Math.abs(standing.upAt - o.upDeg) < 1 && Math.abs(standing.downAt + o.downDeg) < 1);
-  const floor = boundsAt(-45);                   // publikum na zemi: "dolů" zkrácené na limit
+  const floor = boundsAt(-40);                   // publikum na zemi (kraj povoleného středu): "dolů" na limit
   assert.ok(Math.abs(floor.downAt + o.limitDeg) < 1, `downAt ${floor.downAt}`);
-  const extreme = boundsAt(-65);                 // skoro u konce: aspoň minTravelDeg
-  assert.ok(Math.abs((extreme.center - extreme.downAt) - o.minTravelDeg) < 1, `travel ${extreme.center - extreme.downAt}`);
+  const up = boundsAt(40);                       // opačný kraj: "nahoru" na limit
+  assert.ok(Math.abs(up.upAt - o.limitDeg) < 1, `upAt ${up.upAt}`);
+  // vzdálenost hranice nikdy nepadne pod limitDeg - centerLimitDeg
+  assert.ok(floor.center - floor.downAt >= o.limitDeg - o.centerLimitDeg - 1);
+});
+
+test('střed nikdy nepřesáhne ±40°: ani při kalibraci, ani při sledování telefonu', () => {
+  const o = createTiltDetector().options;
+  const centerAfterCalibrate = (deg) => {
+    const d = createTiltDetector();
+    return drive(d, { t: 0 }, 'calibrate', 1000, () => deg).last.center;
+  };
+  assert.ok(Math.abs(centerAfterCalibrate(65) - o.centerLimitDeg) < 0.5);
+  assert.ok(Math.abs(centerAfterCalibrate(-65) + o.centerLimitDeg) < 0.5);
+  // sledování: telefon odpočívá na -60° 10 s
+  const r = simulate([rest(1000), { ms: 300, to: -60 }, rest(10000, -60)]);
+  assert.ok(r.minCenter >= -o.centerLimitDeg - 0.01, `střed ${r.minCenter.toFixed(1)}°`);
 });
 
 test('po 3 s v nové poloze je střed (skoro) na nové poloze', () => {
@@ -255,9 +270,27 @@ test('po 3 s v nové poloze je střed (skoro) na nové poloze', () => {
   assert.ok(Math.abs(r.center - 20) < 2, `střed ${r.center.toFixed(1)}°, čekáno ~20°`);
 });
 
-test('střed se posouvá i při velkém přenesení držení (60°), ne jen v blízkém okolí', () => {
-  const r = simulate([rest(1000), { ms: 300, to: -60 }, rest(4000, -60)]);
-  assert.ok(Math.abs(r.center + 60) < 3, `střed ${r.center.toFixed(1)}°, čekáno ~-60°`);
+test('střed se posouvá i při velkém přenesení držení (35°), ne jen v blízkém okolí', () => {
+  // posun o 35° (pod prahem, takže nevznikne žádný pohyb) střed dožene a pak se dál posouvá
+  const r = simulate([rest(1000), { ms: 5000, to: 35 }, rest(4000, 35)]);
+  assert.ok(Math.abs(r.center - 35) < 3, `střed ${r.center.toFixed(1)}°, čekáno ~35°`);
+});
+
+test('po gestu a návratu je střed zpátky u klidové polohy (kompenzace posunu středu)', () => {
+  // Při gestu střed ujede za telefonem (~8° i po návratu). Po návratu k původní poloze se posune zpět
+  // o gestureCompDeg, takže 1 s po gestu je u 0° (bez kompenzace by byl o ~8° vedle).
+  for (const dir of [1, -1]) {
+    const r = simulate([rest(1000), { ms: 400, to: dir * 60 }, { ms: 100, to: dir * 60 }, { ms: 400, to: 0 }, rest(1000)]);
+    assert.ok(Math.abs(r.center) < 4, `směr ${dir}: střed ${r.center.toFixed(1)}° po gestu, čekáno ~0°`);
+  }
+});
+
+test('kompenzace se neuplatní, když se telefon nevrátil (podržení nahoře): střed dál sleduje telefon', () => {
+  // telefon zůstane nahoře, střed ho dohání; kdyby se "kompenzovalo" už teď, střed by o 15° klesl
+  const r = simulate([rest(1000), { ms: 400, to: 60 }, { ms: 600, to: 60 }]);
+  assert.ok(r.center > 20, `střed ${r.center.toFixed(1)}° 0,6 s po nájezdu, čekáno ~26°`);
+  const longHold = simulate([rest(1000), { ms: 400, to: 50 }, rest(4000, 50)]);
+  assert.deepEqual(longHold.dirs, ['up']); // ani po delším podržení se nic nehlásí navíc
 });
 
 test('pomalý posun držení (30° za 30 s) střed následuje a nic neohlásí', () => {
@@ -279,10 +312,64 @@ test('chvění ruky (±2° při 8 Hz) střed neposouvá ani nic nehlásí', () =
   assert.ok(Math.abs(r.center) < 1, `střed ${r.center.toFixed(2)}°`);
 });
 
-test('ZNÁMÉ OMEZENÍ: telefon podržený v poloze gesta déle než ~3 s přesune střed tam, návrat se pak hlásí jako opačný pohyb', () => {
-  // dokumentuje chování, ne přání: střed vždy následuje telefon, takže po 3 s nahoře je střed nahoře
-  const r = simulate([rest(1000), ...tilt(60, 60), rest(4000, 60), { ms: 250, to: 0 }, rest(1000)]);
-  assert.deepEqual(r.dirs, ['up', 'down']);
+test('telefon podržený v poloze gesta 2 s a pak vrácený neohlásí opačný pohyb (střed se ještě nehýbal)', () => {
+  const r = simulate([rest(1000), ...tilt(60, 60), rest(2000, 60), { ms: 250, to: 0 }, rest(1000)]);
+  assert.deepEqual(r.dirs, ['up']);
+});
+
+test('telefon dlouho podržený nahoře (8 s) a pak vrácený neohlásí opačný pohyb (střed se zastaví na +40°)', () => {
+  const r = simulate([rest(1000), ...tilt(60, 60), rest(8000, 60), { ms: 250, to: 0 }, rest(1000)]);
+  assert.deepEqual(r.dirs, ['up']);
+});
+
+test('telefon dlouho podržený dole (8 s) a pak vrácený neohlásí opačný pohyb', () => {
+  // střed se zastaví na -40°, telefon je na -70° (mimo pásmo odjištění), takže zůstane zamčeno,
+  // dokud se střed po návratu k telefonu nedotáhne zpátky
+  const r = simulate([rest(1000), ...tilt(-70, -70), rest(8000, -70), { ms: 250, to: 0 }, rest(3000)]);
+  assert.deepEqual(r.dirs, ['down']);
+});
+
+// ---------------------------------------------------------------- opakovaná gesta lidské rychlosti
+
+// n gest za sebou: nájezd rampMs, vrchol 100 ms, návrat rampMs, pak odstup pauseMs.
+// Realisticky hráč potvrdí další slovo nejdřív za ~2 s, rychlá gesta za sebou (0,3 s) jsou zátěžový test.
+function repeated(peak, n, rampMs, pauseMs) {
+  const profile = [rest(1000)];
+  for (let i = 0; i < n; i++) {
+    profile.push({ ms: rampMs, to: peak }, { ms: 100, to: peak }, { ms: rampMs, to: 0 }, rest(pauseMs));
+  }
+  profile.push(rest(800));
+  return simulate(profile);
+}
+
+test('4× nahoru s odstupem 2 s (gesto 0,9 s, amplituda 50°): zachytí se všechna', () => {
+  assert.deepEqual(repeated(50, 4, 400, 2000).dirs, ['up', 'up', 'up', 'up']);
+});
+
+test('4× nahoru s odstupem 2 s, pomalejší gesto (1,5 s, amplituda 55°): zachytí se všechna', () => {
+  assert.deepEqual(repeated(55, 4, 700, 2000).dirs, ['up', 'up', 'up', 'up']);
+});
+
+test('4× dolů s odstupem 2 s (gesto 0,9 s, amplituda -65°): zachytí se všechna', () => {
+  assert.deepEqual(repeated(-65, 4, 400, 2000).dirs, ['down', 'down', 'down', 'down']);
+});
+
+test('zátěž: 4× nahoru s odstupem jen 0,3 s (amplituda 50°) se zachytí všechna', () => {
+  // bez kompenzace posunu středu by se zachytilo jen zhruba každé druhé
+  assert.deepEqual(repeated(50, 4, 400, 300).dirs, ['up', 'up', 'up', 'up']);
+});
+
+test('zátěž: 4× dolů s odstupem jen 0,3 s (amplituda -65°) se zachytí všechna', () => {
+  assert.deepEqual(repeated(-65, 4, 400, 300).dirs, ['down', 'down', 'down', 'down']);
+});
+
+test('nezdařený pokus (38°, pod prahem) a po 1 s opakování o 55°: opakování se zachytí', () => {
+  // hráč udělá gesto, nezabere, zopakuje ho; nezdařený pokus nesmí nic nahlásit
+  const r = simulate([
+    rest(1000), { ms: 400, to: 38 }, { ms: 100, to: 38 }, { ms: 400, to: 0 }, rest(1000),
+    { ms: 400, to: 55 }, { ms: 100, to: 55 }, { ms: 400, to: 0 }, rest(800),
+  ]);
+  assert.deepEqual(r.dirs, ['up']);
 });
 
 // ---------------------------------------------------------------- režimy a nastavení středu

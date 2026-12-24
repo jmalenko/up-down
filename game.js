@@ -50,6 +50,11 @@
     gaugeDown: $('tt-l-down'),
     gaugeCenter: $('tt-l-center'),
     gaugeNow: $('tt-l-now'),
+    legUp: $('tt-leg-up'),
+    legNow: $('tt-leg-now'),
+    legCenter: $('tt-leg-center'),
+    legVertical: $('tt-leg-vertical'),
+    legDown: $('tt-leg-down'),
   };
 
   const state = {
@@ -563,6 +568,13 @@
     set(el.gaugeNow, v.angle, 'teď ' + fmtDeg(v.angle));
     el.gaugeZoneUp.style.height = gaugeY(v.upAt) + '%';
     el.gaugeZoneDown.style.height = (100 - gaugeY(v.downAt)) + '%';
+    // Seznam hodnot (na šířku): řádky seřazené podle úhlu shora dolů, stejně jako čáry ve sloupci
+    const legend = [
+      [el.legUp, v.upAt], [el.legNow, v.angle], [el.legCenter, v.center],
+      [el.legVertical, 0], [el.legDown, v.downAt],
+    ];
+    legend.forEach(([row, deg]) => { row.querySelector('.v').textContent = fmtDeg(deg); });
+    legend.slice().sort((a, b) => b[1] - a[1]).forEach(([row], i) => { row.style.order = i; });
     spreadLabels([
       { line: el.gaugeVertical, deg: 0 },
       { line: el.gaugeUp, deg: v.upAt },

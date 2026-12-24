@@ -480,11 +480,38 @@ kbd {
 }
 .tt-status:empty { display: none; }  /* bez chyby se stavový řádek vůbec nezobrazuje */
 
-/* Na výšku je pod sloupcem jen šipka, takže sloupec může být vyšší. */
+/* Na výšku sloupec vyplní zbytek výšky obrazovky a šipka sedí dole u okraje (žádná prázdná mezera). */
 @media (orientation: portrait) {
-  .tt-gauge { height: min(48vh, 30rem); }
+  .tt-layout { flex: 1; min-height: 0; flex-direction: column; flex-wrap: nowrap; justify-content: flex-start; align-items: center; gap: 0.6rem; }
+  .tt-gauge-wrap { flex: 1 1 auto; min-height: 0; }
+  .tt-gauge { flex: 1 1 auto; height: auto; min-height: 12rem; }
+  .tt-side { flex: 0 0 auto; }
 }
-/* Na šířku je okno nízké (telefon ~360 px): sloupec zmenšit, aby se vešel i spodní popisek. */
+
+/* Seznam hodnot (jen na šířku): barevná značka jako čára ve sloupci + název + hodnota ve stupních */
+.tt-legend { display: none; flex-direction: column; gap: 0.3rem; }
+.tt-leg-row { display: flex; align-items: center; gap: 0.6rem; font-weight: 700; font-size: 1rem; }
+.tt-leg-row .sw { flex: 0 0 1.8rem; height: 0; border-top: 3px solid currentColor; }
+.tt-leg-row .n { flex: 1; }
+.tt-leg-row .v { min-width: 3.6rem; text-align: right; font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+.tt-leg-row.vertical { color: #8fa0c8; }
+.tt-leg-row.vertical .sw { border-top-style: dashed; }
+.tt-leg-row.up { color: #2ecc71; }
+.tt-leg-row.down { color: #e76f51; }
+.tt-leg-row.center { color: var(--accent); }
+.tt-leg-row.now { color: #fff; }
+.tt-leg-row.now .sw { border-top-width: 5px; border-radius: 3px; }
+
+/* Na šířku: vlevo všechny texty (šipka, seznam hodnot), vpravo jen vizuální sloupec bez popisků */
+@media (orientation: landscape) {
+  .tt-layout { flex-wrap: nowrap; justify-content: center; align-items: center; gap: 5vmin; }
+  .tt-side { order: -1; width: min(20rem, 50%); }
+  .tt-legend { display: flex; }
+  .tt-gauge-wrap { order: 1; }
+  .tt-gauge { margin: 0; }
+  .tt-line .lbl, .tt-end { display: none; }
+}
+/* Nízké okno na šířku (telefon ~360 px): sloupec, který už nemá popisky ani nadpisy, jen zvětšit */
 @media (orientation: landscape) and (max-height: 520px) {
-  .tt-gauge { height: 40vh; min-height: 8.5rem; }
+  .tt-gauge { height: 50vh; min-height: 9rem; }
 }
