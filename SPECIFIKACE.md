@@ -59,9 +59,20 @@ Aplikace má šest obrazovek; vždy je viditelná právě jedna.
 - Sekce *Jak se hraje* obsahuje karty:
   1. **🎯 Pravidla** (vždy) – výběr tématu, hádající se nedívá, napovídající nesmí říct slovo,
      minuta na hádání, výsledky; poznámka o pantomimě.
-  2. **⌨️ Na počítači** (jen na počítači) – klávesy: Mezerník, Levý Ctrl, Esc, Enter.
-  3. **📱 Na mobilu** (jen na mobilu/tabletu) – popis naklánění a tlačítko
+  2. **⌨️ Na počítači** (jen na počítači) – ovládání klávesami.
+  3. **📱 Na mobilu** (jen na mobilu/tabletu) – ovládání nakláněním a tlačítko
      **🔧 Vyzkoušet naklánění**.
+- Obě karty ovládání mají **stejnou stavbu**: každý řádek má vlevo **ikonu výsledku**, pak
+  „tlačítko“ (klávesa nebo gesto) a stručný popis.
+
+  | Ikona | Počítač | Mobil |
+  |---|---|---|
+  | ✅ | `Mezerník` slovo uhodnuto | `⬆️ Nahoru` naklonit telefon, slovo uhodnuto |
+  | ⏭️ | `Levý Ctrl` nevím, další slovo | `⬇️ Dolů` naklonit telefon, další slovo |
+  | ↩️ / 📱 | `Esc` zpět | `U čela` telefon drží hádající displejem ven |
+  | ▶️ / 🎯 | `Enter` další kolo po výsledcích | `Číslo 1` při posledním čísle odpočtu drž telefon tak, jak ho budeš držet ve hře; pak se střed sám přizpůsobuje |
+
+  Pod kartou pro počítač je poznámka „🖱️ Slova jde označit i tlačítky na obrazovce.“
 - Karta pro opačné zařízení se nezobrazuje.
 - **▶ Hrát** přejde na výběr tématu. Na dotykovém zařízení zároveň zapne celou obrazovku
   a požádá o přístup k senzorům pohybu (viz kap. 9 a 10).
