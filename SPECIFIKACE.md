@@ -286,11 +286,10 @@ Dostupný z úvodní obrazovky (karta „Na mobilu“).
 
 1. **Bez odpočtu.** Sloupec (viz níže) se kreslí hned po otevření a od prvních dat ze senzoru
    ukazuje aktuální polohu.
-2. **Střed** se v testu posouvá sám, stejně jako ve hře (průměrem s rychlostí `k`). Po otevření
-   je střed na prvním naměřeném úhlu; když telefon přesuneš, střed se k němu přiblíží (po 3 s
-   zbývá ~10 %). Tlačítko **🎯 Nastavit střed hned (1 s)** nastaví střed stejným způsobem jako
-   poslední sekunda odpočtu před hrou (průměr za 1 s): šipka ukazuje „🎯 Nastavuji střed“, střed
-   ve sloupci bliká a hranice jsou ztlumené.
+2. **Střed** se v testu posouvá sám, stejně jako ve hře (průměrem s rychlostí `k`). Při každém
+   otevření testu se nastaví na **první naměřenou polohu** (nezačíná tedy na staré poloze z
+   minulého kola); když telefon přesuneš, střed se k němu přiblíží (po 3 s zbývá ~10 %). V testu
+   není žádné tlačítko ani odpočet pro nastavení středu.
 3. **Měření:** test používá **stejné vyhodnocení jako hra**. Šipka ukáže zachycený pohyb
    (**⬆️ Uhodnuto**, **⬇️ Další slovo**) na 1 s, jinak **↔️ Připraveno** nebo
    **↔️ Vrať telefon do středu** (detekce je zamčená). Při zachyceném pohybu telefon krátce

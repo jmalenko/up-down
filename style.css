@@ -450,12 +450,6 @@ kbd {
   border-radius: 3px;
   box-shadow: 0 0 10px rgba(255, 255, 255, 0.7);
 }
-/* během nastavování středu: střed bliká a hranice jsou ztlumené */
-.tt-gauge.calibrating .tt-line.center { border-top-style: dashed; animation: tt-pulse 0.8s ease-in-out infinite; }
-.tt-gauge.calibrating .tt-line.up,
-.tt-gauge.calibrating .tt-line.down,
-.tt-gauge.calibrating .tt-zone { opacity: 0.4; }
-@keyframes tt-pulse { 50% { opacity: 0.35; } }
 
 .tt-side { display: flex; flex-direction: column; gap: 0.6rem; width: min(22rem, 100%); }
 .tt-arrow {
@@ -476,9 +470,8 @@ kbd {
   line-height: 1.4;
 }
 .tt-status:empty { display: none; }  /* bez chyby se stavový řádek vůbec nezobrazuje */
-.tt-side .test-btn { margin-top: 0; align-self: flex-start; }
 
-/* Na výšku je pod sloupcem jen šipka a tlačítko, takže sloupec může být vyšší. */
+/* Na výšku je pod sloupcem jen šipka, takže sloupec může být vyšší. */
 @media (orientation: portrait) {
   .tt-gauge { height: min(48vh, 30rem); }
 }
