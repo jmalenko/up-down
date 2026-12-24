@@ -284,8 +284,11 @@ Dostupný z úvodní obrazovky (karta „Na mobilu“).
    (**⬆️ Uhodnuto**, **⬇️ Další slovo**) na 1 s, jinak **↔️ Připraveno** nebo
    **↔️ Vrať telefon do středu** (detekce je zamčená). Při zachyceném pohybu telefon krátce
    zavibruje.
-4. **Údaje:** *Sklon telefonu od svislice* (kladný = displej ke stropu, záporný = k podlaze, 0° =
-   svisle), *Střed* a *Odchylka od středu* (sklon − střed), vše ve stupních.
+4. **Žádné textové údaje:** všechny hodnoty (sklon telefonu od svislice, střed, obě hranice) jsou
+   vidět jen jako popisky ve sloupci ve stupních („teď“, „střed“, ⬆, ⬇, „svisle 0°“). Kladné
+   hodnoty znamenají displej ke stropu, záporné k podlaze. Rutinní stavový text se nezobrazuje;
+   stavový řádek slouží jen pro chybové hlášky (senzor neposílá data, zamítnutý přístup,
+   nepodporovaný prohlížeč). Na výšku je sloupec vyšší, na šířku (nízké okno) nižší, aby se vešel.
 5. **Sloupec** (nahoře displej ke stropu +90°, dole k podlaze −90°, dílky po 30°) znázorňuje:
    svislou polohu (přerušovaná čára, 0°), aktuální střed (oranžová), aktuální polohu telefonu
    (bílá, „teď“), hranici pro pohyb nahoru (zelená, střed + `upDeg`) a hranici pro pohyb dolů

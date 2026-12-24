@@ -467,27 +467,19 @@ kbd {
 .tt-arrow.up { background: #1e9e55; }
 .tt-arrow.down { background: #c8553a; }
 
-.tt-readout {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 0.25rem 1rem;
-  align-items: baseline;
-  margin: 0;
-}
-.tt-readout dt { color: var(--muted); font-size: 0.95rem; }
-.tt-readout dd {
-  margin: 0;
-  text-align: right;
-  font-size: 1.35rem;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-}
-.tt-readout dt:first-of-type, .tt-readout dd:first-of-type { color: #fff; }
-.tt-note { color: var(--muted); font-size: 0.8rem; margin-top: -0.3rem; }
 .tt-status {
   color: var(--muted);
   font-size: 1rem;
   line-height: 1.4;
-  min-height: 2.8em;
 }
+.tt-status:empty { display: none; }  /* bez chyby se stavový řádek vůbec nezobrazuje */
 .tt-side .test-btn { margin-top: 0; align-self: flex-start; }
+
+/* Na výšku je pod sloupcem jen šipka a tlačítko, takže sloupec může být vyšší. */
+@media (orientation: portrait) {
+  .tt-gauge { height: min(48vh, 30rem); }
+}
+/* Na šířku je okno nízké (telefon ~360 px): sloupec zmenšit, aby se vešel i spodní popisek. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .tt-gauge { height: 40vh; min-height: 8.5rem; }
+}

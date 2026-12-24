@@ -42,9 +42,6 @@
     btnTiltBack: $('btn-tilttest-back'),
     ttArrow: $('tt-arrow'),
     ttStatus: $('tt-status'),
-    ttAngle: $('tt-angle'),
-    ttCenter: $('tt-center'),
-    ttDelta: $('tt-delta'),
     btnTtRecenter: $('btn-tt-recenter'),
     gauge: $('tt-gauge'),
     gaugeZoneUp: $('tt-zone-up'),
@@ -556,9 +553,6 @@
   function renderGaugeIdle() {
     const o = tilt.detector.options;
     renderGauge({ angle: 0, center: 0, upAt: o.upDeg, downAt: -o.downDeg, calibrating: false });
-    el.ttAngle.textContent = '–';
-    el.ttCenter.textContent = '–';
-    el.ttDelta.textContent = '–';
   }
 
   // r = výsledek tilt.detector.update()
@@ -579,24 +573,20 @@
     const recent = tilt.testDir && now - tilt.testDirAt < TILT_TEST_SHOW_MS;
 
     renderGauge(r);
-    el.ttAngle.textContent = fmtDeg(r.angle);
-    el.ttCenter.textContent = fmtDeg(r.center);
-    el.ttDelta.textContent = fmtDeg(r.delta);
 
     if (tilt.testCalibrateUntil) {
       const left = Math.max(0, tilt.testCalibrateUntil - now) / 1000;
       el.ttArrow.textContent = '🎯 Nastavuji střed';
+      el.ttArrow.textContent = '🎯 Nastavuji střed (' + left.toFixed(1) + ' s)';
       el.ttArrow.className = 'tt-arrow';
-      el.ttStatus.textContent = 'Drž telefon, jak ho budeš držet ve hře (ještě ' + left.toFixed(1) + ' s).';
     } else {
       el.ttArrow.textContent = recent
         ? (tilt.testDir === 'up' ? '⬆️ Uhodnuto' : '⬇️ Další slovo')
         : (r.armed ? '↔️ Připraveno' : '↔️ Vrať telefon do středu');
       el.ttArrow.className = 'tt-arrow' + (recent ? ' ' + tilt.testDir : '');
-      el.ttStatus.textContent = r.armed
-        ? 'Senzor funguje ✓ Nakloň telefon nahoru nebo dolů.'
-        : 'Čekám, až se telefon vrátí blíž ke středu.';
     }
+    // Stavový text je jen pro chybové hlášky (viz openTiltTest); jakmile data chodí, zmizí.
+    el.ttStatus.textContent = '';
   }
 
   // Nastavit střed ručně (v testu): stejně jako v poslední sekundě odpočtu před hrou. Jinak se
