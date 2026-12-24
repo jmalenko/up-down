@@ -280,7 +280,16 @@ kbd {
   line-height: 1;
   font-variant-numeric: tabular-nums;
   color: var(--muted);
+  /* Podržení prstu na čase ukončí kolo: větší plocha k dotyku (padding se vyruší marginem) */
+  padding: 1.2rem 1.4rem;
+  margin: -1.2rem -1.4rem;
+  cursor: pointer;
+  touch-action: none;
+  -webkit-touch-callout: none;
+  transform-origin: right bottom;
+  transition: transform 0.15s;
 }
+.timer.holding { color: var(--skip); transform: scale(1.45); transition: transform 1s linear; }
 .timer.warn { color: var(--skip); animation: blink 1s steps(2, start) infinite; }
 @keyframes blink { 50% { opacity: 0.5; } }
 

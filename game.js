@@ -6,6 +6,7 @@
   const COUNTDOWN_SECONDS = 3;   // odpočet před začátkem
   // Citlivost naklánění (prahy, vyhlazení, střed) se ladí v tilt-detector.js
   const TILT_TEST_SHOW_MS = 1000;  // test naklánění: jak dlouho zůstane vidět poslední zachycený pohyb
+  const HOLD_TO_QUIT_MS = 1000;  // jak dlouho podržet prst na čísle se zbývajícím časem, aby se kolo ukončilo
   const VIBRATE_SHORT_MS = 60;   // krátké zavibrování při označení slova
   const VIBRATE_LONG_MS = 600;   // dlouhé zavibrování po uplynutí kola
 
@@ -410,6 +411,30 @@
   el.btnCorrect.addEventListener('click', () => mark(true));
   el.btnSkip.addEventListener('click', () => mark(false));
   el.btnAgain.addEventListener('click', () => show('menu'));
+
+  // Podržení prstu na čísle se zbývajícími sekundami ukončí kolo a vrátí na volbu témat
+  // (na počítači to samé dělá Esc). Číslo se při držení zvětšuje, aby bylo vidět, že se něco děje.
+  let holdTimeout = null;
+  const cancelHold = () => {
+    clearTimeout(holdTimeout);
+    holdTimeout = null;
+    el.timer.classList.remove('holding');
+  };
+  el.timer.addEventListener('pointerdown', () => {
+    if (state.screen !== 'game') return;
+    cancelHold();
+    el.timer.classList.add('holding');
+    holdTimeout = setTimeout(() => {
+      cancelHold();
+      if (state.screen !== 'game') return;
+      vibrate(VIBRATE_SHORT_MS);
+      abortToMenu();
+    }, HOLD_TO_QUIT_MS);
+  });
+  for (const type of ['pointerup', 'pointercancel', 'pointerleave']) {
+    el.timer.addEventListener(type, cancelHold);
+  }
+  el.timer.addEventListener('contextmenu', (e) => e.preventDefault()); // dlouhý stisk nesmí otevřít nabídku
   el.btnPlay.addEventListener('click', () => {
     goFullscreen();
     enableTilt(); // iPhone se tady zeptá na povolení pohybu (musí to být z kliknutí)

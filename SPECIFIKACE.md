@@ -69,8 +69,9 @@ Aplikace má šest obrazovek; vždy je viditelná právě jedna.
   |---|---|---|
   | ✅ | `Mezerník` slovo uhodnuto | `⬆️ Nahoru` naklonit telefon, slovo uhodnuto |
   | ⏭️ | `Levý Ctrl` nevím, další slovo | `⬇️ Dolů` naklonit telefon, další slovo |
-  | ↩️ / 📱 | `Esc` zpět | `U čela` telefon drží hádající displejem ven |
-  | ▶️ / 🎯 | `Enter` další kolo po výsledcích | `Číslo 1` při posledním čísle odpočtu drž telefon tak, jak ho budeš držet ve hře; pak se střed sám přizpůsobuje |
+  | ↩️ | `Esc` zpět | `Podržet čas` prst na číslu s časem (1 s): ukončit kolo, zpět na témata |
+  | ▶️ / 📱 | `Enter` další kolo po výsledcích | `U čela` telefon drží hádající displejem ven |
+  | 🎯 | – | `Číslo 1` při posledním čísle odpočtu drž telefon tak, jak ho budeš držet ve hře; pak se střed sám přizpůsobuje |
 
   Pod kartou pro počítač je poznámka „🖱️ Slova jde označit i tlačítky na obrazovce.“
 - Karta pro opačné zařízení se nezobrazuje.
@@ -145,7 +146,10 @@ Slova a témata se upravují přímo v souboru `words.js`.
   neobjeví hned znovu.
 - Po uplynutí času kolo skončí, zazní dlouhý hluboký tón, na mobilu telefon **dlouze zavibruje**
   (600 ms) a zobrazí se výsledky.
-- Esc (počítač) přeruší kolo a vrátí na výběr tématu; výsledky se v tom případě nezobrazí.
+- Esc (počítač) nebo **podržení prstu na čísle se zbývajícími sekundami po dobu 1 s** (mobil; funguje i
+  myší) přeruší kolo a vrátí na výběr tématu; výsledky se v tom případě nezobrazí. Při držení se
+  číslo zvětšuje a zčervená; když prst puštěný dřív nebo sjede z čísla, nic se nestane. Po přerušení
+  krátce zavibruje.
 
 ### 7.3 Ovládání ve hře
 
@@ -153,7 +157,7 @@ Slova a témata se upravují přímo v souboru `words.js`.
 |---|---|---|
 | Uhodnuto | Mezerník nebo tlačítko „Uhodnuto“ | Naklonit telefon **nahoru** (displej ke stropu) |
 | Nevím / další slovo | Levý Ctrl nebo tlačítko „Nevím“ | Naklonit telefon **dolů** (displej k podlaze) |
-| Přerušit kolo | Esc | – |
+| Přerušit kolo | Esc | Podržet prst na čísle se zbývajícími sekundami (1 s) |
 
 Tlačítka „Nevím“ a „Uhodnuto“ se zobrazují na počítači vždy. Na mobilu jsou **schovaná**, pokud
 senzor pohybu posílá data; jinak (přístup zamítnut, nepodporováno) zůstávají zobrazená, aby hru
