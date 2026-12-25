@@ -453,6 +453,8 @@ kbd {
 .tt-line.up { color: #2ecc71; }
 .tt-line.down { color: #e76f51; }
 .tt-line.center { color: var(--accent); border-top-width: 3px; }
+/* Čára návratu: kam se má telefon po pohybu vrátit, aby se detekce odjistila. Vidět jen po ohlášení pohybu. */
+.tt-line.return { display: none; color: #5ce1e1; border-top-style: dotted; border-top-width: 4px; }
 .tt-line.now {
   color: #fff;
   border-top-width: 5px;
@@ -480,12 +482,25 @@ kbd {
 }
 .tt-status:empty { display: none; }  /* bez chyby se stavový řádek vůbec nezobrazuje */
 
-/* Na výšku sloupec vyplní zbytek výšky obrazovky a šipka sedí dole u okraje (žádná prázdná mezera). */
+/* Na výšku: dva sloupce. Vlevo nadpis, krátký popis a semafor s detektorem, vpravo vizualizace
+   (sloupec s popisky u čar) přes celou výšku obrazovky. */
 @media (orientation: portrait) {
-  .tt-layout { flex: 1; min-height: 0; flex-direction: column; flex-wrap: nowrap; justify-content: flex-start; align-items: center; gap: 0.6rem; }
-  .tt-gauge-wrap { flex: 1 1 auto; min-height: 0; }
-  .tt-gauge { flex: 1 1 auto; height: auto; min-height: 12rem; }
-  .tt-side { flex: 0 0 auto; }
+  #screen-tilttest.active {
+    display: grid;
+    grid-template-columns: minmax(6.5rem, 1fr) auto;
+    grid-template-rows: auto auto 1fr;      /* nadpis, popis, zbytek (semafor) */
+    column-gap: 0.8rem;
+    align-items: start;
+    justify-items: stretch;
+    padding-top: 2vmin;                      /* vizualizace začíná těsně u horního okraje */
+  }
+  .tt-layout { display: contents; }          /* děti .tt-layout se stanou buňkami mřížky obrazovky */
+  #screen-tilttest h1 { grid-column: 1; grid-row: 1; margin: 2.6rem 0 0; font-size: 1.5rem; text-align: left; letter-spacing: 0; }
+  #screen-tilttest .lead { grid-column: 1; grid-row: 2; margin: 0.4rem 0 0.8rem; font-size: 0.8rem; text-align: left; }
+  .tt-side { grid-column: 1; grid-row: 3; width: auto; align-self: start; }
+  .tt-arrow { font-size: 1.05rem; padding: 0.7rem 0.5rem; }
+  .tt-gauge-wrap { grid-column: 2; grid-row: 1 / -1; align-self: stretch; min-height: 0; }
+  .tt-gauge { flex: 1 1 auto; height: auto; min-height: 12rem; width: 3rem; margin: 0 4.6rem 0 4.2rem; }
 }
 
 /* Seznam hodnot (jen na šířku): barevná značka jako čára ve sloupci + název + hodnota ve stupních */

@@ -195,11 +195,10 @@ for (const [centerDeg, amp, hz] of [[40, 5, 2], [40, 10, 3], [45, 10, 3], [-50, 
 
 // ---------------------------------------------------------------- citlivost a ostatní
 
-test('krátká špička v klidu (70 ms, např. ze zrychlení při škubnutí) se nehlásí', () => {
-  // Bez vyhlazení by surová hodnota byla nad prahem dost dlouho na potvrzení (40 ms).
-  // Špičky kratší než ~55 ms neprojdou ani bez vyhlazení (potvrzení), delší než ~90 ms
-  // už jsou záměrný pohyb; proto 70 ms.
-  const r = simulate([rest(1000), { spike: [70, 70] }, rest(1000)]);
+test('krátká špička v klidu (70 ms, 40°, např. ze zrychlení při škubnutí) se nehlásí', () => {
+  // Bez vyhlazení by surová hodnota (40°) byla nad prahem (25°) dost dlouho na potvrzení (40 ms).
+  // Špičky kratší než ~55 ms neprojdou ani bez vyhlazení (potvrzení); proto 70 ms.
+  const r = simulate([rest(1000), { spike: [70, 40] }, rest(1000)]);
   assert.deepEqual(r.dirs, []);
 });
 
@@ -245,8 +244,8 @@ test('hranice se zkracují, aby nepadly za limitDeg', () => {
   assert.ok(Math.abs(standing.upAt - o.upDeg) < 1 && Math.abs(standing.downAt + o.downDeg) < 1);
   const floor = boundsAt(-40);                   // publikum na zemi (kraj povoleného středu): "dolů" na limit
   assert.ok(Math.abs(floor.downAt + o.limitDeg) < 1, `downAt ${floor.downAt}`);
-  const up = boundsAt(40);                       // opačný kraj: "nahoru" na limit
-  assert.ok(Math.abs(up.upAt - o.limitDeg) < 1, `upAt ${up.upAt}`);
+  const up = boundsAt(40);                       // opačný kraj: "nahoru" 25° nad středem = 65° (limit 70° ještě nepřekročen)
+  assert.ok(Math.abs(up.upAt - Math.min(40 + o.upDeg, o.limitDeg)) < 1, `upAt ${up.upAt}`);
   // vzdálenost hranice nikdy nepadne pod limitDeg - centerLimitDeg
   assert.ok(floor.center - floor.downAt >= o.limitDeg - o.centerLimitDeg - 1);
 });
@@ -285,12 +284,61 @@ test('po gestu a návratu je střed zpátky u klidové polohy (kompenzace posunu
   }
 });
 
-test('kompenzace se neuplatní, když se telefon nevrátil (podržení nahoře): střed dál sleduje telefon', () => {
-  // telefon zůstane nahoře, střed ho dohání; kdyby se "kompenzovalo" už teď, střed by o 15° klesl
-  const r = simulate([rest(1000), { ms: 400, to: 60 }, { ms: 600, to: 60 }]);
-  assert.ok(r.center > 20, `střed ${r.center.toFixed(1)}° 0,6 s po nájezdu, čekáno ~26°`);
-  const longHold = simulate([rest(1000), { ms: 400, to: 50 }, rest(4000, 50)]);
-  assert.deepEqual(longHold.dirs, ['up']); // ani po delším podržení se nic nehlásí navíc
+// Pomocník: pustí detektor v režimu 'active' po rampě na `peak` stupňů a zastaví se při prvním hlášení pohybu.
+// Vrací výsledek ve chvíli hlášení a výsledek o jeden krok později.
+function runToEvent(peak) {
+  const d = createTiltDetector();
+  const clock = { t: 0 };
+  drive(d, clock, 'calibrate', 1000, () => 0);
+  d.reset();
+  let r = null;
+  for (let i = 0; i < 60 && !(r && r.dir); i++) {
+    clock.t += STEP_MS;
+    r = d.update(clock.t, Math.sin(Math.max(-90, Math.min(90, (peak > 0 ? 1 : -1) * Math.min(Math.abs(peak), i * 4))) * RAD), 'active');
+  }
+  clock.t += STEP_MS;
+  const next = d.update(clock.t, Math.sin(peak * RAD), 'active');
+  return { d, clock, atEvent: r, next };
+}
+
+test('kompenzace: střed se při ohlášení pohybu hned posune o 15° proti směru gesta', () => {
+  const up = runToEvent(60);
+  assert.equal(up.atEvent.dir, 'up');
+  assert.ok(up.atEvent.center - up.next.center > 10, `nahoru: střed ${up.atEvent.center.toFixed(1)}° -> ${up.next.center.toFixed(1)}°`);
+  const down = runToEvent(-60);
+  assert.equal(down.atEvent.dir, 'down');
+  assert.ok(down.next.center - down.atEvent.center > 10, `dolů: střed ${down.atEvent.center.toFixed(1)}° -> ${down.next.center.toFixed(1)}°`);
+});
+
+test('ani po delším podržení nakloněného telefonu se nic nehlásí navíc', () => {
+  const r = simulate([rest(1000), { ms: 400, to: 50 }, rest(4000, 50)]);
+  assert.deepEqual(r.dirs, ['up']);
+});
+
+// ---------------------------------------------------------------- čára návratu (rearmAt)
+
+test('rearmAt: po pohybu nahoru je nad středem, po pohybu dolů pod ním, ve vzdálenosti práh * rearmFraction', () => {
+  const o = createTiltDetector().options;
+  const up = runToEvent(60);
+  assert.ok(up.next.rearmAt !== null && up.next.rearmAt > up.next.center, `nahoru: rearmAt ${up.next.rearmAt}, střed ${up.next.center}`);
+  assert.ok(Math.abs((up.next.rearmAt - up.next.center) - o.upDeg * o.rearmFraction) < 1);
+  const down = runToEvent(-60);
+  assert.ok(down.next.rearmAt !== null && down.next.rearmAt < down.next.center, `dolů: rearmAt ${down.next.rearmAt}, střed ${down.next.center}`);
+  assert.ok(Math.abs((down.next.center - down.next.rearmAt) - o.downDeg * o.rearmFraction) < 1);
+});
+
+test('rearmAt: před pohybem je null, po pohybu má hodnotu a po návratu telefonu (odjištění) zase null', () => {
+  const d = createTiltDetector();
+  const clock = { t: 0 };
+  drive(d, clock, 'calibrate', 1000, () => 0);
+  d.reset();
+  const before = drive(d, clock, 'active', 300, () => 0).last;
+  assert.equal(before.rearmAt, null);
+  const during = drive(d, clock, 'active', 600, (t) => Math.min(60, t * 0.2)).last; // nájezd nahoru
+  assert.ok(during.rearmAt !== null, 'po pohybu má být čára návratu');
+  const after = drive(d, clock, 'active', 1500, () => 0).last; // telefon zpátky
+  assert.equal(after.armed, true);
+  assert.equal(after.rearmAt, null);
 });
 
 test('pomalý posun držení (30° za 30 s) střed následuje a nic neohlásí', () => {
@@ -342,32 +390,33 @@ function repeated(peak, n, rampMs, pauseMs) {
   return simulate(profile);
 }
 
-test('4× nahoru s odstupem 2 s (gesto 0,9 s, amplituda 50°): zachytí se všechna', () => {
-  assert.deepEqual(repeated(50, 4, 400, 2000).dirs, ['up', 'up', 'up', 'up']);
+test('4× nahoru s odstupem 2 s (gesto 0,9 s, amplituda 40°): zachytí se všechna', () => {
+  assert.deepEqual(repeated(40, 4, 400, 2000).dirs, ['up', 'up', 'up', 'up']);
 });
 
-test('4× nahoru s odstupem 2 s, pomalejší gesto (1,5 s, amplituda 55°): zachytí se všechna', () => {
-  assert.deepEqual(repeated(55, 4, 700, 2000).dirs, ['up', 'up', 'up', 'up']);
+test('4× nahoru s odstupem 2 s, pomalejší gesto (1,5 s, amplituda 40°): zachytí se všechna', () => {
+  assert.deepEqual(repeated(40, 4, 700, 2000).dirs, ['up', 'up', 'up', 'up']);
 });
 
-test('4× dolů s odstupem 2 s (gesto 0,9 s, amplituda -65°): zachytí se všechna', () => {
-  assert.deepEqual(repeated(-65, 4, 400, 2000).dirs, ['down', 'down', 'down', 'down']);
+test('4× dolů s odstupem 2 s (gesto 0,9 s, amplituda -50°): zachytí se všechna', () => {
+  assert.deepEqual(repeated(-50, 4, 400, 2000).dirs, ['down', 'down', 'down', 'down']);
 });
 
-test('zátěž: 4× nahoru s odstupem jen 0,3 s (amplituda 50°) se zachytí všechna', () => {
-  // bez kompenzace posunu středu by se zachytilo jen zhruba každé druhé
-  assert.deepEqual(repeated(50, 4, 400, 300).dirs, ['up', 'up', 'up', 'up']);
+test('zátěž: 4× nahoru s odstupem jen 0,3 s (amplituda 40°) se zachytí všechna', () => {
+  // bez kompenzace posunu středu by to chtělo 50° (naměřeno)
+  assert.deepEqual(repeated(40, 4, 400, 300).dirs, ['up', 'up', 'up', 'up']);
 });
 
-test('zátěž: 4× dolů s odstupem jen 0,3 s (amplituda -65°) se zachytí všechna', () => {
-  assert.deepEqual(repeated(-65, 4, 400, 300).dirs, ['down', 'down', 'down', 'down']);
+test('zátěž: 4× dolů s odstupem jen 0,3 s (amplituda -50°) se zachytí všechna', () => {
+  // bez kompenzace by se nezachytilo ani při 85°
+  assert.deepEqual(repeated(-50, 4, 400, 300).dirs, ['down', 'down', 'down', 'down']);
 });
 
-test('nezdařený pokus (38°, pod prahem) a po 1 s opakování o 55°: opakování se zachytí', () => {
+test('nezdařený pokus (28°, pod prahem) a po 1 s opakování o 45°: opakování se zachytí', () => {
   // hráč udělá gesto, nezabere, zopakuje ho; nezdařený pokus nesmí nic nahlásit
   const r = simulate([
-    rest(1000), { ms: 400, to: 38 }, { ms: 100, to: 38 }, { ms: 400, to: 0 }, rest(1000),
-    { ms: 400, to: 55 }, { ms: 100, to: 55 }, { ms: 400, to: 0 }, rest(800),
+    rest(1000), { ms: 400, to: 28 }, { ms: 100, to: 28 }, { ms: 400, to: 0 }, rest(1000),
+    { ms: 400, to: 45 }, { ms: 100, to: 45 }, { ms: 400, to: 0 }, rest(800),
   ]);
   assert.deepEqual(r.dirs, ['up']);
 });

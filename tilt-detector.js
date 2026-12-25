@@ -47,8 +47,8 @@
   function createTiltDetector(options) {
     const o = Object.assign({
       // ---- Citlivost pohybu (stupně od středu) ----
-      upDeg: 35,             // ° nahoru od středu = uhodnuto
-      downDeg: 45,           // ° dolů od středu = další slovo (výraznější pohyb než nahoru)
+      upDeg: 25,             // ° nahoru od středu = uhodnuto
+      downDeg: 35,           // ° dolů od středu = další slovo (výraznější pohyb než nahoru)
 
       // ---- Čas ----
       smoothMs: 60,          // ms: časová konstanta vyhlazení (větší = klidnější, ale pomalejší)
@@ -71,7 +71,8 @@
       // Větší k = střed telefon dožene rychleji, ale víc se ho "drží" i při gestu.
       centerFollowPerSec: 0.75,
       // Při gestu střed ujede za telefonem (naměřeno: po gestu a návratu je střed o 7 až 18° výš/níž,
-      // podle rychlosti gesta; typicky ~15°). Po dokončeném gestu se proto střed posune o tolik zpět.
+      // podle rychlosti gesta; typicky ~15°). Proto se střed v okamžiku ohlášení pohybu posune o tolik
+      // PROTI směru gesta: ujetí za telefonem, které pak následuje, ho vrátí zhruba k původní poloze.
       gestureCompDeg: 15,
 
       // Střed leží vždy v rozsahu -centerLimitDeg .. +centerLimitDeg. Telefon držený mimo tento rozsah
@@ -95,9 +96,6 @@
     let pendingDir = null;
     let pendingSince = 0;
     let lastDir = 0;         // směr posledního ohlášeného pohybu (+1 nahoru, -1 dolů)
-    let baselineAtEvent = 0; // střed v okamžiku posledního ohlášeného pohybu
-    let compPending = false; // po pohybu: čeká se na návrat telefonu k původní poloze (kompenzace středu)
-    let compDwellMs = 0;
 
     // nastavování středu (režim 'calibrate')
     let calibrating = false;
@@ -127,6 +125,9 @@
     //   upAt/downAt úhly, při kterých se hlásí pohyb nahoru / dolů (center + upDeg / center - downDeg)
     //   zone        'up' | 'down' | null: kde je telefon právě teď (jen pro zobrazení)
     //   armed       false: čeká se na návrat
+    //   rearmAt     úhel, ke kterému se musí telefon po pohybu vrátit, aby se detekce odjistila
+    //               (jen když armed = false, jinak null): center + upDeg * rearmFraction po pohybu
+    //               nahoru, center - downDeg * rearmFraction po pohybu dolů
     //   calibrating true: právě se nastavuje střed
     function update(now, z, mode) {
       const dt = smooth === null ? 0 : Math.max(0, now - lastT);
@@ -145,6 +146,7 @@
         zone: zone || null,
         armed,
         calibrating,
+        rearmAt: armed ? null : lastDir > 0 ? baseline + upTravel() * o.rearmFraction : baseline - downTravel() * o.rearmFraction,
       });
 
       if (mode !== 'calibrate') calibrating = false;
@@ -175,23 +177,6 @@
 
       // Střed se stále posouvá k poloze telefonu (vážený průměr, viz centerFollowPerSec).
       baseline = clampCenter(baseline + (a - baseline) * (1 - Math.exp(-o.centerFollowPerSec * dt / 1000)));
-
-      // Kompenzace po gestu: při gestu střed ujel za telefonem ve směru gesta. Až se telefon vrátí
-      // k původní klidové poloze (ke středu z okamžiku gesta), posuneme střed o gestureCompDeg zpět.
-      // Když se telefon nevrátil (střed ho jen dohnal, třeba po delším podržení), nekompenzuje se.
-      if (compPending) {
-        const band = (lastDir > 0 ? upTravel() : downTravel()) * o.rearmFraction;
-        if (Math.abs(a - baselineAtEvent) < band) {
-          compDwellMs += dt;
-          if (compDwellMs >= o.rearmDwellMs) {
-            baseline = clampCenter(baseline - lastDir * o.gestureCompDeg);
-            compPending = false;
-            compDwellMs = 0;
-          }
-        } else {
-          compDwellMs = 0;
-        }
-      }
 
       const up = upTravel();
       const down = downTravel();
@@ -224,10 +209,10 @@
           pendingDir = null;
           result.dir = zone;
           lastDir = zone === 'up' ? 1 : -1;
-          baselineAtEvent = baseline;
-          compPending = true;
-          compDwellMs = 0;
+          // Kompenzace posunu středu při gestu: střed se hned posune proti směru gesta (viz gestureCompDeg).
+          baseline = clampCenter(baseline - lastDir * o.gestureCompDeg);
           result.armed = false;
+          result.rearmAt = baseline + (lastDir > 0 ? upTravel() : -downTravel()) * o.rearmFraction;
         }
       } else {
         pendingDir = null;

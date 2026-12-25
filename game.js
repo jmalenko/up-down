@@ -50,6 +50,7 @@
     gaugeDown: $('tt-l-down'),
     gaugeCenter: $('tt-l-center'),
     gaugeNow: $('tt-l-now'),
+    gaugeReturn: $('tt-l-return'),
     legUp: $('tt-leg-up'),
     legNow: $('tt-leg-now'),
     legCenter: $('tt-leg-center'),
@@ -555,7 +556,7 @@
     }
   }
 
-  // v = { angle, center, upAt, downAt }
+  // v = { angle, center, upAt, downAt, rearmAt }  (rearmAt: úhel, ke kterému se má telefon vrátit; null = bez čáry)
   function renderGauge(v) {
     const set = (line, deg, text) => {
       line.style.top = gaugeY(deg) + '%';
@@ -566,6 +567,13 @@
     set(el.gaugeDown, v.downAt, '⬇ ' + fmtDeg(v.downAt));
     set(el.gaugeCenter, v.center, 'střed ' + fmtDeg(v.center));
     set(el.gaugeNow, v.angle, 'teď ' + fmtDeg(v.angle));
+    // Čára návratu: jen po ohlášení pohybu (dokud se telefon nevrátí), bez textu
+    if (v.rearmAt === null || v.rearmAt === undefined) {
+      el.gaugeReturn.style.display = 'none';
+    } else {
+      el.gaugeReturn.style.display = 'block';
+      el.gaugeReturn.style.top = gaugeY(v.rearmAt) + '%';
+    }
     el.gaugeZoneUp.style.height = gaugeY(v.upAt) + '%';
     el.gaugeZoneDown.style.height = (100 - gaugeY(v.downAt)) + '%';
     // Seznam hodnot (na šířku): řádky seřazené podle úhlu shora dolů, stejně jako čáry ve sloupci

@@ -71,7 +71,6 @@ Aplikace má šest obrazovek; vždy je viditelná právě jedna.
   | ⏭️ | `Levý Ctrl` nevím, další slovo | `⬇️ Dolů` naklonit telefon, další slovo |
   | ↩️ | `Esc` zpět | `Podržet čas` prst na číslu s časem (1 s): ukončit kolo, zpět na témata |
   | ▶️ / 📱 | `Enter` další kolo po výsledcích | `U čela` telefon drží hádající displejem ven |
-  | 🎯 | – | `Číslo 1` při posledním čísle odpočtu drž telefon tak, jak ho budeš držet ve hře; pak se střed sám přizpůsobuje |
 
   Pod kartou pro počítač je poznámka „🖱️ Slova jde označit i tlačítky na obrazovce.“
 - Karta pro opačné zařízení se nezobrazuje.
@@ -119,8 +118,8 @@ Slova a témata se upravují přímo v souboru `words.js`.
 - Každé číslo doprovází krátké pípnutí a na mobilu krátké zavibrování (60 ms); po odpočtu zazní delší vyšší tón a začne kolo.
 - Na mobilu se poloha telefonu zapamatuje jako střed (viz kap. 9) **jen během poslední sekundy
   odpočtu**, tedy při čísle **1**. Během čísel 3 a 2 si hádající telefon ještě umisťuje (a může
-  s ním mávat), a to střed neovlivní. Hádající má tedy při čísle 1 držet telefon tak, jak ho bude
-  držet ve hře. Střed se po startu kola dál sám posouvá za polohou telefonu (viz kap. 9.2).
+  s ním mávat), a to střed neovlivní. Střed se po startu kola dál sám posouvá za polohou telefonu
+  (viz kap. 9.2). V návodu to záměrně není: je to technický detail, hráč se ho nemusí učit.
 - Esc zruší odpočet a vrátí na výběr tématu.
 
 ### 7.2 Hra
@@ -225,19 +224,18 @@ Hádající drží telefon u čela displejem ven. Klopením telefonu označuje s
   - **Cena: střed sleduje i samotné gesto.** Při gestu střed ujede za telefonem ve směru gesta
     (naměřeno: po gestu a návratu je o 7 až 18° vedle, podle rychlosti gesta, typicky ~15°) a pak se
     ~3 s vrací. Další gesto stejným směrem by pak muselo být větší.
-  - **Kompenzace po gestu:** když se po ohlášeném pohybu telefon **vrátí k původní klidové poloze**
-    (ke středu z okamžiku pohybu, do poloviny prahu, a chvilku tam zůstane), posune se střed o
-    **15° zpět** (`gestureCompDeg`), tedy proti směru gesta. Střed je pak zase u klidové polohy.
-    Neuplatní se, když se telefon nevrátil (např. dlouhé podržení): střed ho jen dohání a nesmí
-    se „kompenzovat“ na špatnou stranu.
-  - Naměřeno (nejmenší amplituda, při které se zachytí všechna čtyři gesta po sobě; ideál je
-    zhruba 45° nahoru a 55° dolů): při realistickém odstupu **2 s** mezi gesty (hráč potvrdí další
-    slovo nejdřív za 2 s) **45° nahoru** (gesto 0,5–0,9 s), 50° (pomalé, 1,5 s), **60° dolů** a 65°
-    (pomalé). Bez kompenzace to bylo 50°, 55°, 65° a 70°. U rychlých gest po sobě s odstupem 0,3 s je
-    rozdíl velký (45° proti 60–70°).
+  - **Kompenzace při gestu:** v okamžiku, kdy se pohyb ohlásí, se střed hned posune o **15°
+    proti směru gesta** (`gestureCompDeg`). Ujetí za telefonem, které pak při podržení a návratu
+    následuje, ho vrátí zhruba k původní klidové poloze. Kompenzace se tedy nevyhodnocuje až po
+    návratu; v měření vycházela u běžných gest stejně jako varianta „po návratu“ a je jednodušší.
+  - Naměřeno (nejmenší amplituda, při které se zachytí všechna čtyři gesta po sobě; vyhlazení
+    přidává ~10° k prahu, takže ideál je zhruba 35° nahoru a 45° dolů): při realistickém odstupu
+    **2 s** mezi gesty (hráč potvrdí další slovo nejdřív za 2 s) **35° nahoru** (gesto 0,9 s i
+    1,5 s) a **45° dolů**; bez kompenzace 35–40° a 50°. U rychlých gest po sobě s odstupem 0,3 s je
+    rozdíl velký: 35° nahoru a 45° dolů proti 50° a „nelze ani při 85°“.
   - **Nezdařený pokus a opakování:** gesto, které nedosáhne prahu, nic nehlásí, ale střed se při něm
-    také trochu pohne, takže opakování potřebuje o 5 až 15° víc (naměřeno: pokus 38° a opakování
-    po 1 s se zachytí od 50 až 55°). Kompenzace se po nezdařeném pokusu neuplatní.
+    také trochu pohne, takže opakování potřebuje o něco víc (naměřeno: pokus 22–25° a opakování
+    po 1 s se zachytí od 35°; samotné první gesto od ~33°). Kompenzace se po nezdařeném pokusu neuplatní.
   - Větší `k` = střed telefon dožene rychleji, ale víc se mu při gestu „vzdá“; menší `k` = gesta se
     zachytí snáz, ale střed telefon dožene pomaleji (při `k = 0,3` zbývá po 3 s ještě ~40 %).
 - Naměřený signál se **vyhlazuje** (časová konstanta 60 ms), takže chvění ruky a krátké špičky
@@ -251,24 +249,25 @@ Větší číslo = je nutné telefonem otočit víc.
 
 | Parametr (`tilt-detector.js`) | Hodnota | Význam |
 |---|---|---|
-| `upDeg` | 35° | O kolik stupňů nahoru od středu → uhodnuto |
-| `downDeg` | 45° | O kolik stupňů dolů od středu → další slovo; **výraznější pohyb než nahoru** |
+| `upDeg` | 25° | O kolik stupňů nahoru od středu → uhodnuto |
+| `downDeg` | 35° | O kolik stupňů dolů od středu → další slovo; **výraznější pohyb než nahoru** |
 | `confirmMs` | 40 ms | Odchylka musí zůstat za prahem, jinak se pohyb neohlásí |
-| `rearmFraction` | 0,5 | Odjištění po pohybu: telefon se musí vrátit aspoň na tuhle část prahu (nahoru na 17,5°, dolů na −22,5° od středu) |
+| `rearmFraction` | 0,5 | Odjištění po pohybu: telefon se musí vrátit aspoň na tuhle část prahu (nahoru na 12,5°, dolů na −17,5° od středu) |
 | `rearmDwellMs` | 100 ms | Jak dlouho tam telefon musí zůstat |
 | `centerFollowPerSec` | 0,75 /s | Rychlost, jakou se střed přibližuje k poloze telefonu (viz kap. 9.2); po 3 s zbývá ~10 % vzdálenosti |
-| `gestureCompDeg` | 15° | Po dokončeném gestu (návrat telefonu k původní poloze) se střed posune o tolik zpět, proti směru gesta |
+| `gestureCompDeg` | 15° | V okamžiku ohlášení pohybu se střed posune o tolik proti směru gesta (kompenzuje ujetí středu za telefonem) |
 | `centerLimitDeg` | 40° | Střed leží vždy v rozsahu −40° až +40° |
 | `limitDeg` | 70° | Hranice pohybu nikdy dál než na tomto úhlu od svislice (viz níže) |
 
 **Hranice u krajní polohy.** Telefon se nedá naklonit za 90° (displej přesně ke stropu nebo
 k podlaze) a kvůli vyhlazení je potřeba ještě rezerva. Omezení středu na ±40° to samo **nevyřeší**:
-při středu −40° by byla hranice „dolů“ −85° a nezachytila by se (naměřeno: při klidové poloze −40°
-se pohyb dolů bez zkrácení nezachytí vůbec, se zkrácením od amplitudy ~35°). Proto se vzdálenost
-hranice zkracuje, aby hranice nepřesáhla `limitDeg`. Díky omezení středu není vzdálenost nikdy
-menší než `limitDeg − centerLimitDeg` = 30°, takže není potřeba žádné minimum. Příklady: střed 0°
-→ hranice +35° / −45°; střed −40° → hranice −5° / −70° („dolů“ zkrácené na 30°); střed +40° →
-hranice +70° / −5°.
+při středu −40° by hranice „dolů“ padla příliš blízko konci (−75° a s vyhlazením potřeba ~−83°).
+Proto se vzdálenost hranice zkracuje, aby hranice nepřesáhla `limitDeg`. Díky omezení středu není
+vzdálenost nikdy menší než `limitDeg − centerLimitDeg` = 30°, takže není potřeba žádné minimum.
+Příklady: střed 0° → hranice +25° / −35°; střed −40° → hranice −15° / −70° („dolů“ zkrácené na
+30°); střed +40° → hranice +65° / +5°. **S nižšími prahy (25° / 35°) je zkracování skoro bez
+významu:** naměřeno při klidové poloze −40° – se zkrácením se pohyb dolů zachytí od amplitudy 35°,
+bez zkrácení od 40°; nahoru při +40° žádný rozdíl.
 
 Skutečná potřebná výchylka je kvůli vyhlazení o něco větší než práh. Při rychlém pohybu bez
 zastavení na vrcholu je to zhruba o 10–15° víc; když telefon na vrcholu chvilku (≈ 100 ms) držíš,
@@ -316,8 +315,9 @@ Dostupný z úvodní obrazovky (karta „Na mobilu“).
    **↔️ Vrať telefon do středu** (detekce je zamčená). Při zachyceném pohybu telefon krátce
    zavibruje.
 4. **Rozložení podle orientace:**
-   - **Na výšku:** pod sebou nadpis, sloupec a pod ním šipka. Sloupec **vyplní zbytek výšky obrazovky**,
-     šipka sedí u spodního okraje (žádná prázdná mezera). Všechny hodnoty (sklon telefonu od
+   - **Na výšku:** **dva sloupce**. **Vlevo** je nadpis, krátký popis a semafor s detektorem (šipka
+     se stavem). **Vpravo** je vizualizace přes **celou výšku obrazovky**: sloupec s popisky u čar,
+     takže se celý svislý prostor využije pro vizualizaci. Všechny hodnoty (sklon telefonu od
      svislice, střed, obě hranice) jsou vidět jako popisky u čar ve sloupci ve stupních („teď“,
      „střed“, ⬆, ⬇, „svisle 0°“). Žádný další seznam hodnot tam není.
    - **Na šířku:** **levý sloupec obsahuje všechny texty** (šipka se stavem a seznam hodnot: teď,
@@ -332,6 +332,10 @@ Dostupný z úvodní obrazovky (karta „Na mobilu“).
    (bílá, „teď“), hranici pro pohyb nahoru (zelená, střed + `upDeg`) a hranici pro pohyb dolů
    (červená, střed − `downDeg`). Oblasti za hranicemi jsou podbarvené zeleně a červeně. Popisky
    ukazují hodnoty ve stupních a vzájemně se nepřekrývají.
+   **Čára návratu** (tečkovaná tyrkysová, **bez textu**) je vidět jen po ohlášení pohybu, dokud
+   se telefon nevrátí: ukazuje úhel, ke kterému se musí telefon vrátit, aby se detekce odjistila
+   (střed + `upDeg` · `rearmFraction` po pohybu nahoru, střed − `downDeg` · `rearmFraction` po pohybu
+   dolů). Po návratu čára zmizí. Čára se pohybuje spolu se středem.
 6. Pokud do 2,5 s po otevření nepřijdou žádná data, zobrazí se ❌ a vysvětlení (nutné HTTPS,
    povolené senzory, případně jiný prohlížeč).
 7. Při zamítnutém přístupu nebo nepodporovaném prohlížeči se zobrazí příslušná zpráva.
