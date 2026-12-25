@@ -47,8 +47,8 @@
   function createTiltDetector(options) {
     const o = Object.assign({
       // ---- Citlivost pohybu (stupně od středu) ----
-      upDeg: 25,             // ° nahoru od středu = uhodnuto
-      downDeg: 35,           // ° dolů od středu = další slovo (výraznější pohyb než nahoru)
+      upDeg: 35,             // ° nahoru od středu = uhodnuto
+      downDeg: 45,           // ° dolů od středu = další slovo (výraznější pohyb než nahoru)
 
       // ---- Čas ----
       smoothMs: 60,          // ms: časová konstanta vyhlazení (větší = klidnější, ale pomalejší)

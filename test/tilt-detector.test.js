@@ -195,10 +195,10 @@ for (const [centerDeg, amp, hz] of [[40, 5, 2], [40, 10, 3], [45, 10, 3], [-50, 
 
 // ---------------------------------------------------------------- citlivost a ostatní
 
-test('krátká špička v klidu (70 ms, 40°, např. ze zrychlení při škubnutí) se nehlásí', () => {
-  // Bez vyhlazení by surová hodnota (40°) byla nad prahem (25°) dost dlouho na potvrzení (40 ms).
+test('krátká špička v klidu (70 ms, 70°, např. ze zrychlení při škubnutí) se nehlásí', () => {
+  // Bez vyhlazení by surová hodnota (70°) byla nad prahem (35°) dost dlouho na potvrzení (40 ms).
   // Špičky kratší než ~55 ms neprojdou ani bez vyhlazení (potvrzení); proto 70 ms.
-  const r = simulate([rest(1000), { spike: [70, 40] }, rest(1000)]);
+  const r = simulate([rest(1000), { spike: [70, 70] }, rest(1000)]);
   assert.deepEqual(r.dirs, []);
 });
 
@@ -390,33 +390,33 @@ function repeated(peak, n, rampMs, pauseMs) {
   return simulate(profile);
 }
 
-test('4× nahoru s odstupem 2 s (gesto 0,9 s, amplituda 40°): zachytí se všechna', () => {
-  assert.deepEqual(repeated(40, 4, 400, 2000).dirs, ['up', 'up', 'up', 'up']);
+test('4× nahoru s odstupem 2 s (gesto 0,9 s, amplituda 50°): zachytí se všechna', () => {
+  assert.deepEqual(repeated(50, 4, 400, 2000).dirs, ['up', 'up', 'up', 'up']);
 });
 
-test('4× nahoru s odstupem 2 s, pomalejší gesto (1,5 s, amplituda 40°): zachytí se všechna', () => {
-  assert.deepEqual(repeated(40, 4, 700, 2000).dirs, ['up', 'up', 'up', 'up']);
+test('4× nahoru s odstupem 2 s, pomalejší gesto (1,5 s, amplituda 55°): zachytí se všechna', () => {
+  assert.deepEqual(repeated(55, 4, 700, 2000).dirs, ['up', 'up', 'up', 'up']);
 });
 
-test('4× dolů s odstupem 2 s (gesto 0,9 s, amplituda -50°): zachytí se všechna', () => {
-  assert.deepEqual(repeated(-50, 4, 400, 2000).dirs, ['down', 'down', 'down', 'down']);
+test('4× dolů s odstupem 2 s (gesto 0,9 s, amplituda -65°): zachytí se všechna', () => {
+  assert.deepEqual(repeated(-65, 4, 400, 2000).dirs, ['down', 'down', 'down', 'down']);
 });
 
-test('zátěž: 4× nahoru s odstupem jen 0,3 s (amplituda 40°) se zachytí všechna', () => {
-  // bez kompenzace posunu středu by to chtělo 50° (naměřeno)
-  assert.deepEqual(repeated(40, 4, 400, 300).dirs, ['up', 'up', 'up', 'up']);
+test('zátěž: 4× nahoru s odstupem jen 0,3 s (amplituda 55°) se zachytí všechna', () => {
+  // bez kompenzace posunu středu by to chtělo 70° (naměřeno)
+  assert.deepEqual(repeated(55, 4, 400, 300).dirs, ['up', 'up', 'up', 'up']);
 });
 
-test('zátěž: 4× dolů s odstupem jen 0,3 s (amplituda -50°) se zachytí všechna', () => {
-  // bez kompenzace by se nezachytilo ani při 85°
-  assert.deepEqual(repeated(-50, 4, 400, 300).dirs, ['down', 'down', 'down', 'down']);
+test('zátěž: 4× dolů s odstupem jen 0,3 s (amplituda -70°) se zachytí všechna', () => {
+  // bez kompenzace by to chtělo 75° (naměřeno)
+  assert.deepEqual(repeated(-70, 4, 400, 300).dirs, ['down', 'down', 'down', 'down']);
 });
 
-test('nezdařený pokus (28°, pod prahem) a po 1 s opakování o 45°: opakování se zachytí', () => {
+test('nezdařený pokus (38°, pod prahem) a po 1 s opakování o 55°: opakování se zachytí', () => {
   // hráč udělá gesto, nezabere, zopakuje ho; nezdařený pokus nesmí nic nahlásit
   const r = simulate([
-    rest(1000), { ms: 400, to: 28 }, { ms: 100, to: 28 }, { ms: 400, to: 0 }, rest(1000),
-    { ms: 400, to: 45 }, { ms: 100, to: 45 }, { ms: 400, to: 0 }, rest(800),
+    rest(1000), { ms: 400, to: 38 }, { ms: 100, to: 38 }, { ms: 400, to: 0 }, rest(1000),
+    { ms: 400, to: 55 }, { ms: 100, to: 55 }, { ms: 400, to: 0 }, rest(800),
   ]);
   assert.deepEqual(r.dirs, ['up']);
 });
