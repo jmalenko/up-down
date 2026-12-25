@@ -496,7 +496,7 @@ kbd {
 @media (orientation: landscape) {
   #screen-tilttest.active {
     display: grid;
-    grid-template-columns: minmax(6.5rem, 1fr) auto;
+    grid-template-columns: 1fr 1fr;         /* oba sloupce stejně široké */
     grid-template-rows: auto auto 1fr;      /* nadpis, popis, zbytek (semafor) */
     column-gap: 0.8rem;
     align-items: start;
@@ -508,6 +508,6 @@ kbd {
   #screen-tilttest .lead { grid-column: 1; grid-row: 2; margin: 0.4rem 0 0.8rem; font-size: 0.8rem; text-align: left; }
   .tt-side { grid-column: 1; grid-row: 3; width: auto; align-self: start; }
   .tt-arrow { font-size: 1.05rem; padding: 0.7rem 0.5rem; }
-  .tt-gauge-wrap { grid-column: 2; grid-row: 1 / -1; align-self: stretch; min-height: 0; }
+  .tt-gauge-wrap { grid-column: 2; grid-row: 1 / -1; align-self: stretch; justify-self: center; min-height: 0; }
   .tt-gauge { flex: 1 1 auto; height: auto; min-height: 8rem; width: 3rem; margin: 0 4.6rem 0 4.2rem; }
 }

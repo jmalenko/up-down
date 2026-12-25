@@ -310,17 +310,19 @@ Dostupný z úvodní obrazovky (karta „Na mobilu“).
    otevření testu se nastaví na **první naměřenou polohu** (nezačíná tedy na staré poloze z
    minulého kola); když telefon přesuneš, střed se k němu přiblíží (po 3 s zbývá ~10 %). V testu
    není žádné tlačítko ani odpočet pro nastavení středu.
-3. **Měření:** test používá **stejné vyhodnocení jako hra**. Šipka ukáže zachycený pohyb
-   (**⬆️ Uhodnuto**, **⬇️ Další slovo**) na 1 s, jinak **↔️ Připraveno** nebo
-   **↔️ Vrať telefon do středu** (detekce je zamčená). Při zachyceném pohybu telefon krátce
-   zavibruje.
+3. **Měření:** test používá **stejné vyhodnocení jako hra**. Šipka (semafor) po zachyceném pohybu
+   svítí (**⬆️ Uhodnuto**, **⬇️ Další slovo**) **přesně do chvíle, kdy se telefon vrátí do uzkého
+   středu** a detekce se odjistí (do poloviny prahu od středu a 100 ms tam zůstane). Pak zhasne a
+   ukazuje **↔️ Připraveno**. Kam se má telefon vrátit, ukazuje čára návratu ve sloupci. Při
+   zachyceném pohybu telefon krátce zavibruje.
 4. **Rozložení podle orientace:**
    - **Na výšku: jeden sloupec.** Pod sebou nadpis, krátký popis, sloupec s popisky u čar a pod ním
      šipka (semafor s detektorem). Sloupec **vyplní zbytek výšky obrazovky**, šipka sedí u spodního
      okraje (žádná prázdná mezera).
    - **Na šířku: dva sloupce.** **Vlevo** je nadpis, krátký popis a semafor s detektorem (šipka se
      stavem). **Vpravo** je stejná vizualizace jako na výšku (sloupec s popisky u čar) přes **celou
-     výšku obrazovky**, aby se celý svislý prostor využil pro vizualizaci.
+     výšku obrazovky**, aby se celý svislý prostor využil pro vizualizaci. Oba sloupce jsou
+     **stejně široké**; vizualizace je uprostřed pravého sloupce.
    - V obou orientacích jsou všechny hodnoty (sklon telefonu od svislice, střed, obě hranice) vidět
      jen jako popisky u čar ve sloupci ve stupních („teď“, „střed“, ⬆, ⬇, „svisle 0°“). Žádný
      další seznam hodnot v rozhraní není.

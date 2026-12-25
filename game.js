@@ -5,7 +5,6 @@
   const ROUND_SECONDS = 60;      // délka kola
   const COUNTDOWN_SECONDS = 3;   // odpočet před začátkem
   // Citlivost naklánění (prahy, vyhlazení, střed) se ladí v tilt-detector.js
-  const TILT_TEST_SHOW_MS = 1000;  // test naklánění: jak dlouho zůstane vidět poslední zachycený pohyb
   const HOLD_TO_QUIT_MS = 1000;  // jak dlouho podržet prst na čísle se zbývajícím časem, aby se kolo ukončilo
   const VIBRATE_SHORT_MS = 60;   // krátké zavibrování při označení slova
   const VIBRATE_LONG_MS = 600;   // dlouhé zavibrování po uplynutí kola
@@ -467,7 +466,6 @@
     testFresh: false,        // test: po otevření se střed jedním vzorkem nastaví na aktuální polohu
     testTimeout: null,
     testDir: null,    // test: poslední zachycený pohyb
-    testDirAt: 0,
   };
 
   async function enableTilt() {
@@ -590,20 +588,21 @@
 
   // r = výsledek tilt.detector.update()
   function renderTiltTest(r, now) {
-    // Zachycený pohyb zůstane chvíli vidět a telefon krátce zavibruje (jako ve hře).
+    // Při ohlášení pohybu telefon krátce zavibruje (jako ve hře).
     if (r.dir) {
       tilt.testDir = r.dir;
-      tilt.testDirAt = now;
       vibrate(VIBRATE_SHORT_MS);
     }
-    const recent = tilt.testDir && now - tilt.testDirAt < TILT_TEST_SHOW_MS;
 
     renderGauge(r);
 
-    el.ttArrow.textContent = recent
+    // Semafor svítí po ohlášení pohybu, dokud se telefon nevrátí do úzkého středu (detekce se odjistí,
+    // r.armed). Kam se má vrátit, ukazuje čára návratu ve sloupci.
+    const locked = !r.armed && tilt.testDir !== null;
+    el.ttArrow.textContent = locked
       ? (tilt.testDir === 'up' ? '⬆️ Uhodnuto' : '⬇️ Další slovo')
-      : (r.armed ? '↔️ Připraveno' : '↔️ Vrať telefon do středu');
-    el.ttArrow.className = 'tt-arrow' + (recent ? ' ' + tilt.testDir : '');
+      : '↔️ Připraveno';
+    el.ttArrow.className = 'tt-arrow' + (locked ? ' ' + tilt.testDir : '');
     // Stavový text je jen pro chybové hlášky (viz openTiltTest); jakmile data chodí, zmizí.
     el.ttStatus.textContent = '';
   }
