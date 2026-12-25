@@ -315,15 +315,15 @@ Dostupný z úvodní obrazovky (karta „Na mobilu“).
    **↔️ Vrať telefon do středu** (detekce je zamčená). Při zachyceném pohybu telefon krátce
    zavibruje.
 4. **Rozložení podle orientace:**
-   - **Na výšku:** **dva sloupce**. **Vlevo** je nadpis, krátký popis a semafor s detektorem (šipka
-     se stavem). **Vpravo** je vizualizace přes **celou výšku obrazovky**: sloupec s popisky u čar,
-     takže se celý svislý prostor využije pro vizualizaci. Všechny hodnoty (sklon telefonu od
-     svislice, střed, obě hranice) jsou vidět jako popisky u čar ve sloupci ve stupních („teď“,
-     „střed“, ⬆, ⬇, „svisle 0°“). Žádný další seznam hodnot tam není.
-   - **Na šířku:** **levý sloupec obsahuje všechny texty** (šipka se stavem a seznam hodnot: teď,
-     hranice nahoru, střed, svisle, hranice dolů, každý s barevnou značkou jako čára ve sloupci a
-     hodnotou ve stupních, seřazené podle úhlu shora dolů) a **pravý sloupec je jen vizuální
-     znázornění polohy** (sloupec bez popisků a bez nadpisů).
+   - **Na výšku: jeden sloupec.** Pod sebou nadpis, krátký popis, sloupec s popisky u čar a pod ním
+     šipka (semafor s detektorem). Sloupec **vyplní zbytek výšky obrazovky**, šipka sedí u spodního
+     okraje (žádná prázdná mezera).
+   - **Na šířku: dva sloupce.** **Vlevo** je nadpis, krátký popis a semafor s detektorem (šipka se
+     stavem). **Vpravo** je stejná vizualizace jako na výšku (sloupec s popisky u čar) přes **celou
+     výšku obrazovky**, aby se celý svislý prostor využil pro vizualizaci.
+   - V obou orientacích jsou všechny hodnoty (sklon telefonu od svislice, střed, obě hranice) vidět
+     jen jako popisky u čar ve sloupci ve stupních („teď“, „střed“, ⬆, ⬇, „svisle 0°“). Žádný
+     další seznam hodnot v rozhraní není.
    - Kladné hodnoty znamenají displej ke stropu, záporné k podlaze. Rutinní stavový text se
      nezobrazuje; stavový řádek slouží jen pro chybové hlášky (senzor neposílá data, zamítnutý
      přístup, nepodporovaný prohlížeč).
